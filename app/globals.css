@@ -64,3 +64,6 @@ button { cursor: pointer; }
 .game-action.pink{background:linear-gradient(145deg,#fff,#fff1f7)}
 .game-action.blue{background:linear-gradient(145deg,#fff,#eff5ff)}
 .avatar-orb{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#0b1020,#6d5bd0);color:#fff;display:flex;align-items:center;justify-content:center;font-family:"Fraunces",Georgia,serif;font-size:21px;box-shadow:0 10px 22px rgba(91,140,255,.2)}
+.guided-mission{background:radial-gradient(circle at 82% 8%,rgba(155,124,255,.28),transparent 32%),linear-gradient(135deg,#080e20 0%,#121d3b 60%,#0b1020 100%);}
+.guided-step{border:1px solid rgba(244,183,64,.25);background:rgba(244,183,64,.08);padding:5px 8px;border-radius:999px;}
+.academy-hall-bg{background-image:linear-gradient(180deg,rgba(245,247,251,.2),rgba(245,247,251,.92)),url('/academy-hall.svg');background-size:cover;background-position:center top;}
