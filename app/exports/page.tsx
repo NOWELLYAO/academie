@@ -125,9 +125,9 @@ export default function ExportsPage() {
         description="Composez une fiche filtrée (classe ou génération, matière, nombre d'élèves) puis exportez-la en PDF ou en Excel."
       />
 
-      <div className="border border-line bg-white/60 p-5 mb-8 flex flex-wrap items-end gap-4">
+      <div className="border border-line bg-white rounded-xl rounded-2xl p-5 mb-8 flex flex-wrap items-end gap-4">
         <div>
-          <label className="block text-[11px] uppercase tracking-wide text-slate mb-1">Périmètre</label>
+          <label className="block text-[11px] text-slate mb-1">Périmètre</label>
           <div className="flex border border-line">
             <button
               onClick={() => setPortee("generation")}
@@ -153,11 +153,11 @@ export default function ExportsPage() {
 
         {portee === "classe" ? (
           <div>
-            <label className="block text-[11px] uppercase tracking-wide text-slate mb-1">Classe</label>
+            <label className="block text-[11px] text-slate mb-1">Classe</label>
             <select
               value={classeId}
               onChange={(e) => setClasseId(e.target.value)}
-              className="border border-line bg-white px-3 py-2 text-sm"
+              className="border border-line bg-white rounded-xl px-3 py-2 text-sm"
             >
               {session.classes.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -168,11 +168,11 @@ export default function ExportsPage() {
           </div>
         ) : (
           <div>
-            <label className="block text-[11px] uppercase tracking-wide text-slate mb-1">Niveau</label>
+            <label className="block text-[11px] text-slate mb-1">Niveau</label>
             <select
               value={niveauFiltre}
               onChange={(e) => setNiveauFiltre(e.target.value)}
-              className="border border-line bg-white px-3 py-2 text-sm"
+              className="border border-line bg-white rounded-xl px-3 py-2 text-sm"
             >
               <option value="tous">Tous les niveaux</option>
               {niveauxDisponibles.map((n) => (
@@ -185,11 +185,11 @@ export default function ExportsPage() {
         )}
 
         <div>
-          <label className="block text-[11px] uppercase tracking-wide text-slate mb-1">Matière</label>
+          <label className="block text-[11px] text-slate mb-1">Matière</label>
           <select
             value={matiere}
             onChange={(e) => setMatiere(e.target.value as SubjectKey | "general")}
-            className="border border-line bg-white px-3 py-2 text-sm"
+            className="border border-line bg-white rounded-xl px-3 py-2 text-sm"
           >
             <option value="general">Moyenne générale</option>
             {MATIERES.map((m) => (
@@ -201,11 +201,11 @@ export default function ExportsPage() {
         </div>
 
         <div>
-          <label className="block text-[11px] uppercase tracking-wide text-slate mb-1">Élèves</label>
+          <label className="block text-[11px] text-slate mb-1">Élèves</label>
           <select
             value={top}
             onChange={(e) => setTop(e.target.value)}
-            className="border border-line bg-white px-3 py-2 text-sm"
+            className="border border-line bg-white rounded-xl px-3 py-2 text-sm"
           >
             {OPTIONS_TOP.map((o) => (
               <option key={o.value} value={o.value}>
@@ -244,7 +244,7 @@ export default function ExportsPage() {
           ajustez les filtres.
         </p>
       ) : (
-        <div className="border border-line bg-white/60 overflow-x-auto scrollbar-thin">
+        <div className="border border-line bg-white rounded-xl rounded-2xl overflow-x-auto scrollbar-thin">
           <table className="ledger-table">
             <thead>
               <tr>
@@ -267,7 +267,7 @@ export default function ExportsPage() {
                     </span>
                   </td>
                   <td className="font-medium">
-                    <Link href={`/eleves/${l.matricule}`} className="hover:text-gold">
+                    <Link href={`/eleves/${l.matricule}`} className="hover:text-brass-ink">
                       {l.matricule}
                     </Link>
                   </td>

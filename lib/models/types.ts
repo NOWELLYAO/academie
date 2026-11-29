@@ -124,6 +124,10 @@ export interface MoyenneTrimestre {
   examenTraite?: boolean;
   pointsExamen?: number;
   pointsExamenMax?: number;
+  /** Moyenne de l'année (3 trimestres pondérés), calculée en fin d'année. */
+  moyenneAnnuelle?: number;
+  /** Moyenne obtenue à l'examen (BEPC, Bac, concours de prépa…), sur 20. */
+  noteExamen?: number;
 }
 
 export interface EvenementScolaire {
@@ -301,6 +305,10 @@ export interface GameActionLog {
   cible?: string;
   effet: string;
   score: number;
+  /** Effets chiffrés de l'action (avant → après). */
+  changements?: { label: string; avant: number; apres: number; unite?: string }[];
+  /** Pour les actions risquées : l'action a-t-elle réussi ? */
+  reussite?: boolean;
 }
 
 export interface GameObjective {
@@ -329,6 +337,10 @@ export interface GameState {
   unlocked: string[];
   streak: number;
   victory?: boolean;
+  /** Élèves dont le potentiel caché a été révélé par une observation. */
+  observes?: string[];
+  /** Nombre d'actions reçues par élève pendant l'étape en cours (rendements décroissants). */
+  ciblesEtape?: Record<string, number>;
 }
 
 export interface Session {

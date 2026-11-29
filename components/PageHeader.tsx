@@ -8,12 +8,10 @@ export default function PageHeader({
   description?: string;
 }) {
   return (
-    <div className="mb-8">
-      {eyebrow && (
-        <div className="text-[11px] uppercase tracking-wide text-gold mb-1">{eyebrow}</div>
-      )}
-      <h1 className="font-display text-3xl text-ink">{title}</h1>
-      {description && <p className="text-sm text-slate mt-2 max-w-2xl">{description}</p>}
-    </div>
+    <header className="mb-8">
+      {eyebrow && <p className="text-sm text-slate mb-1">{eyebrow}</p>}
+      <h1 className="font-display text-3xl md:text-4xl text-ink tracking-tight">{title}</h1>
+      {description && <p className="text-sm text-slate mt-2 max-w-[68ch]">{description}</p>}
+    </header>
   );
 }

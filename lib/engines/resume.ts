@@ -77,7 +77,7 @@ export function construireResumeEtape(
         }
       });
 
-      let message = `Orientation ${annee} appliquée : ${passages} passages, ${redoublements} redoublements, ${recales} recalés.`;
+      let message = `Orientation ${annee} appliquée : ${passages} passages, ${recales} renvoyés.`;
 
       const totalPostBac = Object.values(versPostBac).reduce((a, b) => a + b, 0);
       if (totalPostBac > 0) {

@@ -1,7 +1,9 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { idbStorage } from "./storage";
 import { EvaluationDef, Session, SubjectKey } from "../models/types";
 import { genererSession } from "../engines/generation";
 import {
@@ -21,18 +23,26 @@ import { construireResumeEtape } from "../engines/resume";
 import { scoreDuDomaine } from "../engines/domaines";
 import { crediterEleve, MONTANTS_CONCOURS, MONTANT_ADMISSION_EXCELLENCE } from "../engines/finances";
 import { v4 as uuid } from "uuid";
-import { appliquerDecision, assurerDirector, actualiserMissions, actualiserStory, faireAvancerMonde, genererEvenementNarratif, resoudreEvenement, protegerEleve, DecisionId, ChoiceId } from "../engines/directeur";
+import { assurerDirector, faireAvancerMonde } from "../engines/directeur";
 import { simulerDestineesAnnee } from "../engines/deepSimulation";
 import { simulerLegacyAnnee, preparerGenerationSuivante } from "../engines/legacy";
 import { simulerCivilisationAnnee, simulerCivilisationNAnnees } from "../engines/civilisation";
-import { assurerJeu, executerAction, nouvelleEtapeJeu } from "../engines/gameplay";
-import { GameActionId } from "../models/types";
+
+/** Ce qui s'est passé pendant la dernière étape simulée. */
+export interface BilanEtape {
+  etape: string;
+  annee: string;
+  resume: string;
+  renvoyes: { matricule: string; nom: string; niveau: string; motif: string }[];
+  embauches: { matricule: string; nom: string; metier: string; entreprise: string; salaire: number }[];
+}
 
 interface AcademyState {
   session: Session | null;
   sessionsHistorique: { id: string; nom: string; dateCreation: string }[];
   dernierResume: string | null;
-  nouvelleSession: (nom: string, mode?: "libre" | "histoire" | "ironman") => void;
+  dernierBilan: BilanEtape | null;
+  nouvelleSession: (nom: string) => void;
   avancerEtape: () => void;
   reinitialiser: () => void;
   creerEvaluationManuelle: (
@@ -45,6 +55,7 @@ interface AcademyState {
   enregistrerNote: (evaluationId: string, matricule: string, valeur: number) => void;
   genererNotesAleatoiresEvaluation: (evaluationId: string) => void;
   toggleFavori: (matricule: string) => void;
+  viderFavoris: () => void;
   lancerConcours: (
     nom: string,
     domaine: "scientifique" | "litteraire" | "technologique" | "naturaliste" | "generale",
@@ -55,16 +66,10 @@ interface AcademyState {
   genererNotesPourNiveau: (groupeCle: string) => number;
   organiserExamenPourNiveau: (groupeCle: string) => number;
   organiserOrientationPourNiveau: (groupeCle: string) => number;
-  appliquerDecisionDirecteur: (id: DecisionId) => boolean;
-  preparerAnneeDirecteur: () => void;
-  resoudreEvenementDirecteur: (choice: ChoiceId) => boolean;
-  protegerEleveDirecteur: (matricule: string) => boolean;
   simulerLegacy: () => void;
   preparerGenerationSuivante: () => number;
   simulerCivilisation: () => void;
   simulerCivilisationNAnnees: (n: number) => number;
-  executerActionJeu: (action: GameActionId, matricule?: string) => { ok: boolean; message: string };
-  initialiserJeu: () => void;
 }
 
 /** Recalcule et met à jour l'entrée de moyenne trimestrielle d'un élève
@@ -126,16 +131,16 @@ export const useAcademyStore = create<AcademyState>()(
       session: null,
       sessionsHistorique: [],
       dernierResume: null,
+      dernierBilan: null,
 
-      nouvelleSession: (nom: string, mode = "libre") => {
+      nouvelleSession: (nom: string) => {
         const seed = newSeed();
         const session = genererSession(seed, nom);
-        session.modeJeu = mode;
         assurerDirector(session);
-        assurerJeu(session);
         set((state) => ({
           session,
           dernierResume: null,
+          dernierBilan: null,
           sessionsHistorique: [
             { id: session.id, nom: session.nomSession, dateCreation: session.dateCreation },
             ...state.sessionsHistorique,
@@ -152,27 +157,42 @@ export const useAcademyStore = create<AcademyState>()(
         const clone: Session = JSON.parse(JSON.stringify(session));
         etapeSuivante(clone);
         assurerDirector(clone);
-        assurerJeu(clone);
-        if (clone.anneeCourante.etapeCourante === "T1" && clone.anneeCourante.libelle !== anneeAvant) {
+        if (clone.anneeCourante.libelle !== anneeAvant) {
           faireAvancerMonde(clone);
           simulerDestineesAnnee(clone);
           simulerLegacyAnnee(clone);
           simulerCivilisationAnnee(clone);
         }
-        actualiserMissions(clone);
-        actualiserStory(clone);
-        if (clone.anneeCourante.etapeCourante !== etapeAvant) nouvelleEtapeJeu(clone);
-        if (clone.anneeCourante.etapeCourante === "orientation" || clone.anneeCourante.etapeCourante === "T1") genererEvenementNarratif(clone);
         clone.bilan = calculerBilan(clone);
         const resume = construireResumeEtape(etapeAvant, anneeAvant, session, clone);
-        set({ session: clone, dernierResume: resume });
+
+        const renvoyes: BilanEtape["renvoyes"] = [];
+        const embauches: BilanEtape["embauches"] = [];
+        Object.values(clone.eleves).forEach((e) => {
+          const avant = session.eleves[e.matricule];
+          if (!avant) return;
+          if (e.statut === "recale" && avant.statut !== "recale") {
+            renvoyes.push({
+              matricule: e.matricule, nom: `${e.prenom} ${e.nom}`, niveau: avant.niveau,
+              motif: e.historiqueOrientation.at(-1)?.motif ?? "",
+            });
+          }
+          if (e.carriere && !avant.carriere) {
+            embauches.push({
+              matricule: e.matricule, nom: `${e.prenom} ${e.nom}`, metier: e.carriere.nom,
+              entreprise: e.carriere.entreprise, salaire: e.carriere.salaireMensuel,
+            });
+          }
+        });
+
+        set({
+          session: clone,
+          dernierResume: resume,
+          dernierBilan: { etape: etapeAvant, annee: anneeAvant, resume, renvoyes, embauches },
+        });
       },
 
-      reinitialiser: () => {
-        const { session } = get();
-        if (session?.modeJeu === "ironman") return;
-        set({ session: null });
-      },
+      reinitialiser: () => set({ session: null, dernierBilan: null, dernierResume: null }),
 
       creerEvaluationManuelle: (classeId, matiere, type, bareme, coefficientPropre) => {
         const { session } = get();
@@ -224,6 +244,12 @@ export const useAcademyStore = create<AcademyState>()(
         });
 
         set({ session: clone });
+      },
+
+      viderFavoris: () => {
+        const { session } = get();
+        if (!session) return;
+        set({ session: { ...session, favoris: [] } });
       },
 
       toggleFavori: (matricule: string) => {
@@ -332,66 +358,6 @@ export const useAcademyStore = create<AcademyState>()(
         return traites;
       },
 
-      appliquerDecisionDirecteur: (id: DecisionId) => {
-        const { session } = get();
-        if (!session) return false;
-        const clone: Session = JSON.parse(JSON.stringify(session));
-        const result = appliquerDecision(clone, id);
-        actualiserMissions(clone);
-        actualiserStory(clone);
-        set({ session: clone });
-        return result.applied;
-      },
-
-      preparerAnneeDirecteur: () => {
-        const { session } = get();
-        if (!session) return;
-        const clone: Session = JSON.parse(JSON.stringify(session));
-        assurerDirector(clone);
-        clone.directeur!.anneeDerniereDecision = undefined;
-        faireAvancerMonde(clone);
-        actualiserMissions(clone);
-        actualiserStory(clone);
-        genererEvenementNarratif(clone);
-        set({ session: clone });
-      },
-
-      resoudreEvenementDirecteur: (choice: ChoiceId) => {
-        const { session } = get(); if (!session) return false;
-        const clone: Session = JSON.parse(JSON.stringify(session));
-        const ok = resoudreEvenement(clone, choice);
-        actualiserMissions(clone);
-        actualiserStory(clone);
-        set({ session: clone }); return ok;
-      },
-
-      protegerEleveDirecteur: (matricule: string) => {
-        const { session } = get(); if (!session) return false;
-        const clone: Session = JSON.parse(JSON.stringify(session));
-        const ok = protegerEleve(clone, matricule);
-        actualiserMissions(clone);
-        actualiserStory(clone);
-        set({ session: clone }); return ok;
-      },
-
-      initialiserJeu: () => {
-        const { session } = get();
-        if (!session) return;
-        const clone: Session = JSON.parse(JSON.stringify(session));
-        assurerJeu(clone);
-        set({ session: clone });
-      },
-
-      executerActionJeu: (action: GameActionId, matricule?: string) => {
-        const { session } = get();
-        if (!session) return { ok: false, message: "Aucune partie en cours." };
-        const clone: Session = JSON.parse(JSON.stringify(session));
-        const result = executerAction(clone, action, matricule);
-        if (result.ok) { actualiserMissions(clone); actualiserStory(clone); }
-        set({ session: clone });
-        return result;
-      },
-
       simulerLegacy: () => {
         const { session } = get();
         if (!session) return;
@@ -428,6 +394,22 @@ export const useAcademyStore = create<AcademyState>()(
     }),
     {
       name: "academie-session-storage",
+      storage: idbStorage<Pick<AcademyState, "session" | "sessionsHistorique" | "dernierResume" | "dernierBilan">>(),
+      partialize: (state) => ({
+        session: state.session,
+        sessionsHistorique: state.sessionsHistorique,
+        dernierResume: state.dernierResume,
+        dernierBilan: state.dernierBilan,
+      }),
     }
   )
 );
+
+/** Vrai une fois la sauvegarde rechargée depuis IndexedDB. */
+export function useSauvegardeChargee(): boolean {
+  return useSyncExternalStore(
+    (onChange) => useAcademyStore.persist.onFinishHydration(onChange),
+    () => useAcademyStore.persist.hasHydrated(),
+    () => false
+  );
+}

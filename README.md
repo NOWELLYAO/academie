@@ -111,3 +111,20 @@ La V8 ajoute une couche de simulation longue durée :
 ## V10 — Le jeu des destinées
 
 Refonte gameplay : centre de jeu, actions à points d'action, objectifs par chapitres, score/combo, conséquences visibles, ciblage d'élèves, bourses de rupture, coaching, défis, projets et concours stratégiques. Le système reste compatible avec les moteurs V8/V9 et initialise automatiquement le nouvel état de jeu pour les anciennes sauvegardes.
+
+## V11 — Version simplifiée
+
+L'app redevient un simulateur sobre : on lance une promotion de 600 élèves en 3e et on avance étape par étape depuis le **Tableau de bord**.
+
+**Règles**
+- Pas de redoublement.
+- Moyenne de l'année < 10 → renvoi définitif, au collège, au lycée comme après le Bac.
+- Examen raté (BEPC, Bac, examens du supérieur, < 10/20) → renvoi définitif.
+- Le suivi d'un élève s'arrête à son premier emploi. La partie se termine quand chaque élève travaille ou a été renvoyé (environ 11 années scolaires).
+
+La règle est dans `decisionProgression` (`lib/engines/orientation.ts`).
+
+**Autres changements**
+- Couche « jeu » retirée (actions, chapitres, événements, investissements).
+- Menu regroupé par onglets (`lib/navigation.ts`), adresses inchangées.
+- Sauvegarde dans IndexedDB : la partie dépassait la limite du localStorage dès le premier trimestre. Les anciennes sauvegardes sont reprises automatiquement.

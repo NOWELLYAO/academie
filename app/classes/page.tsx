@@ -45,7 +45,7 @@ export default function ClassesPage() {
             <Link
               key={c.id}
               href={`/classes/${c.id}`}
-              className="border border-line bg-white/60 p-4 hover:border-ink transition-colors"
+              className="border border-line bg-white rounded-xl rounded-2xl p-4 hover:border-ink transition-colors"
             >
               <div className="font-display text-lg text-ink">{c.nom}</div>
               <div className="text-xs text-slate mt-1">{eleves.length} élèves</div>

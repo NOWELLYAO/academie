@@ -66,7 +66,7 @@ export default function FicheNotesComplete({ eleve }: { eleve: Eleve }) {
   }
 
   return (
-    <div className="border border-line bg-white/60 overflow-x-auto scrollbar-thin">
+    <div className="border border-line bg-white rounded-xl rounded-2xl overflow-x-auto scrollbar-thin">
       <table className="ledger-table">
         <thead>
           <tr>
@@ -89,7 +89,7 @@ export default function FicheNotesComplete({ eleve }: { eleve: Eleve }) {
                 <td className="whitespace-nowrap">
                   {l.classeNom}
                   {l.doublant && (
-                    <span className="ml-1.5 text-[10px] border border-burgundy text-burgundy px-1.5 py-0.5">
+                    <span className="ml-1.5 text-xs border border-burgundy text-burgundy px-1.5 py-0.5">
                       🔁 doublant
                     </span>
                   )}

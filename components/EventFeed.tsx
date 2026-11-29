@@ -11,7 +11,7 @@ const ICONE: Record<EvenementScolaire["type"], string> = {
 const COULEUR: Record<EvenementScolaire["type"], string> = {
   progression_exceptionnelle: "text-forest",
   baisse_niveau: "text-burgundy",
-  changement_profil: "text-gold",
+  changement_profil: "text-brass-ink",
   declic: "text-forest",
   irregularite: "text-slate",
 };

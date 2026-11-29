@@ -100,8 +100,8 @@ export const NOM_NIVEAU: Record<Niveau, string> = {
 export const LIBELLE_STATUT: Record<string, string> = {
   actif: "Scolarité en cours",
   redoublant: "Redoublant",
-  recale: "Recalé — sorti du parcours",
-  diplome: "Diplômé",
+  recale: "Renvoyé définitivement",
+  diplome: "Au travail",
   universite: "Post-bac en cours",
   retraite: "Retraité",
 };

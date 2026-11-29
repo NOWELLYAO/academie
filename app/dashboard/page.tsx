@@ -1,22 +1,225 @@
 "use client";
 import Link from "next/link";
-import {useMemo} from "react";
-import {useAcademyStore} from "@/lib/store/useAcademyStore";
-import TimelineControl from "@/components/TimelineControl";
-import EventFeed from "@/components/EventFeed";
-import GuidedMission from "@/components/GuidedMission";
+import { useAcademyStore } from "@/lib/store/useAcademyStore";
+import type { Eleve } from "@/lib/models/types";
+import { NOM_NIVEAU } from "@/lib/data/subjects";
+import { SEUIL_RENVOI } from "@/lib/engines/orientation";
+import { nomClasseEleve } from "@/lib/utils/classe";
 
-function money(n:number){return new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(n)+" FCFA"}
-function pct(n:number){return Math.max(0,Math.min(100,Math.round(n)))}
-const phases=[{id:"T1",label:"Observer",icon:"🔎"},{id:"T2",label:"Former",icon:"📚"},{id:"T3",label:"Défier",icon:"⚡"},{id:"examen",label:"Évaluer",icon:"🏆"},{id:"orientation",label:"Orienter",icon:"🧭"},{id:"annee_suivante",label:"Écrire la suite",icon:"🌍"}];
-export default function Dashboard(){const s=useAcademyStore(x=>x.session); const advance=useAcademyStore(x=>x.avancerEtape); const prepare=useAcademyStore(x=>x.preparerAnneeDirecteur); if(!s)return <div className="p-8"><div className="game-card p-8 max-w-xl"><div className="text-4xl">✦</div><h1 className="font-display text-3xl mt-3">Ta partie t'attend</h1><p className="text-slate mt-2">Crée une génération pour commencer à jouer.</p><Link href="/" className="inline-block mt-5 rounded-xl bg-[#0b1020] text-white px-5 py-3 text-sm font-semibold">Créer une partie →</Link></div></div>;
- const d=s.directeur; const eleves=Object.values(s.eleves); const actifs=eleves.filter(e=>["actif","redoublant","universite"].includes(e.statut)); const moys=actifs.map(e=>e.moyennes.at(-1)?.moyenneGenerale).filter((x):x is number=>typeof x==="number"); const moyenne=moys.length?moys.reduce((a,b)=>a+b,0)/moys.length:0; const top=[...actifs].sort((a,b)=>(b.moyennes.at(-1)?.moyenneGenerale??0)-(a.moyennes.at(-1)?.moyenneGenerale??0))[0]; const objectif=d?.story.objectifs.find(o=>!o.complete)||d?.missions.find(m=>!m.completed); const progress=objectif?(("progression" in objectif?objectif.progression:0)/("cible" in objectif?objectif.cible:objectiveTarget(objectif))*100):0; const phaseIndex=phases.findIndex(p=>p.id===s.anneeCourante.etapeCourante); const world=d?.world;
- function objectiveTitle(o:any){return o?.titre??o?.title??"Construire une génération exceptionnelle"} function objectiveDescription(o:any){return o?.description??"Accomplis les objectifs de ta génération pour débloquer la suite de l’histoire."}
- const actions=[{href:"/jeu",icon:"🎮",title:"Jouer une mission",text:"6 actions · objectifs · conséquences"},{href:"/eleves",icon:"👥",title:"Observer les élèves",text:"Détecter un futur talent"},{href:"/direction",icon:"🏫",title:"Investir l'Académie",text:"Choisir un levier"},{href:"/destinees",icon:"🧬",title:"Suivre une destinée",text:"Voir qui émerge"}];
- return <div className="max-w-[1500px] mx-auto p-4 md:p-7 lg:p-9 space-y-6"><header className="flex flex-col xl:flex-row xl:items-end justify-between gap-5"><div><div className="text-[10px] uppercase tracking-[.2em] text-violet-600 font-bold">Command Center · {s.modeJeu??"libre"}</div><h1 className="font-display text-4xl md:text-5xl mt-1">{s.nomSession}</h1><p className="text-slate mt-2">{s.anneeCourante.libelle} · {phaseLabel(s.anneeCourante.etapeCourante)} · <b className="text-ink">à toi de jouer.</b></p></div><div className="flex gap-2"><Link href="/strategie" className="rounded-xl bg-[#0b1020] text-white px-4 py-2.5 text-sm font-semibold">🎮 Ouvrir le centre de missions</Link></div></header>
- <GuidedMission chapter={s.jeu?.chapter??1} chapterTitle={s.jeu?.chapterTitle??"La première étincelle"} objective={objectif} step={objectiveTitle(objectif)==="Détecter une étoile"?"Observer un élève pour révéler ses signaux faibles":"Jouer la mission et choisir une intervention"} actionLabel={objectiveTitle(objectif)==="Détecter une étoile"?"Commencer par observer":"Continuer la mission"} actionHref={objectiveTitle(objectif)==="Détecter une étoile"?"/eleves":"/jeu"} tip={objectiveTitle(objectif)==="Détecter une étoile"?"Ne cherche pas seulement la meilleure moyenne. Un talent peut être discret aujourd’hui et devenir exceptionnel après un bon accompagnement.":"Tu n’as pas besoin d’utiliser tous les menus. Fais l’action recommandée, regarde la conséquence, puis reviens ici pour la suite."}/>
- <section className="glass-dark rounded-[26px] p-5 md:p-7 text-white overflow-hidden relative"><div className="absolute -right-20 -top-28 w-72 h-72 rounded-full bg-violet-500/20 blur-3xl"/><div className="relative grid lg:grid-cols-[1fr_auto] gap-7 items-center"><div><div className="flex items-center gap-2 text-[10px] uppercase tracking-[.18em] text-amber-300"><span className="w-2 h-2 rounded-full bg-green-400 pulse-dot"/> Tour de jeu</div><h2 className="font-display text-3xl md:text-4xl mt-2">{phaseLabel(s.anneeCourante.etapeCourante)}</h2><p className="text-white/55 text-sm mt-2 max-w-2xl">Observe → analyse → décide → avance. Tu n'as pas besoin de tout contrôler : concentre-toi sur les moments qui changent une destinée.</p><div className="flex flex-wrap gap-2 mt-5">{phases.map((p,i)=><div key={p.id} className={`rounded-xl px-3 py-2 text-[11px] border ${i===phaseIndex?"bg-white/12 border-amber-300/60 text-white":"bg-white/4 border-white/8 text-white/35"}`}><span className="mr-1">{p.icon}</span>{p.label}</div>)}</div></div><button onClick={()=>{if(s.anneeCourante.etapeCourante==="T1")prepare(); advance();}} className="rounded-2xl bg-gradient-to-r from-amber-300 to-violet-400 text-[#0b1020] font-bold px-6 py-4 min-w-[210px] shadow-xl">Continuer la simulation<br/><span className="text-[11px] font-medium opacity-70">voir ce qui arrive ensuite →</span></button></div></section>
- <section className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[{label:"Élèves actifs",value:actifs.length,icon:"👥"},{label:"Moyenne",value:moyenne.toFixed(2)+"/20",icon:"📚"},{label:"Réputation",value:(d?.reputAcademie??0)+"/100",icon:"⭐"},{label:"Budget",value:money(d?.budget??0),icon:"💰"},{label:"Destinée",value:d?.score??0,icon:"🧬"}].map(k=><div key={k.label} className="game-card p-4"><div className="text-lg">{k.icon}</div><div className="text-[10px] uppercase tracking-wide text-slate mt-3">{k.label}</div><div className="font-display text-xl mt-1 truncate">{k.value}</div></div>)}</section>
- <section className="grid xl:grid-cols-[1.15fr_.85fr] gap-5"><div className="space-y-5"><div className="game-card p-5 md:p-6"><div className="flex items-start justify-between gap-4"><div><div className="text-[10px] uppercase tracking-[.18em] text-violet-600 font-bold">🎯 Objectif principal</div><h2 className="font-display text-2xl mt-1">{objectiveTitle(objectif)}</h2><p className="text-sm text-slate mt-1">{objectiveDescription(objectif)}</p></div><Link href="/strategie" className="text-xs font-semibold whitespace-nowrap">Voir missions →</Link></div>{objectif&&<><div className="flex justify-between text-[11px] text-slate mt-5"><span>Progression</span><b>{pct(progress)}%</b></div><div className="progress-track mt-2"><div className="progress-fill" style={{width:`${pct(progress)}%`}}/></div></>}</div><div className="game-card p-5 md:p-6"><div className="flex items-center justify-between"><div><div className="text-[10px] uppercase tracking-[.18em] text-cyan-700 font-bold">🌟 Talent à surveiller</div><h2 className="font-display text-2xl mt-1">{top?`${top.prenom} ${top.nom}`:"La prochaine étoile n'est pas encore connue"}</h2><p className="text-sm text-slate mt-1">{top?`Moyenne actuelle : ${(top.moyennes.at(-1)?.moyenneGenerale??0).toFixed(2)}/20 · Ne te fie pas uniquement aux notes.`:"Explore les élèves pour découvrir des profils inattendus."}</p></div>{top&&<Link href={`/eleves?matricule=${top.matricule}`} className="rounded-xl bg-paper px-3 py-2 text-xs font-semibold border border-line">Voir le profil</Link>}</div></div><div className="grid sm:grid-cols-2 gap-3">{actions.map(a=><Link href={a.href} key={a.href} className="game-card game-card-hover p-5"><div className="text-2xl">{a.icon}</div><div className="font-semibold mt-3">{a.title}</div><div className="text-xs text-slate mt-1">{a.text}</div><div className="text-[11px] text-violet-600 font-semibold mt-4">Jouer →</div></Link>)}</div></div><div className="space-y-5"><div className="game-card p-5"><div className="text-[10px] uppercase tracking-[.18em] text-slate font-bold">🌍 Monde</div><h2 className="font-display text-2xl mt-1">{world?.headline??"Le monde attend ta génération."}</h2><div className="grid grid-cols-2 gap-3 mt-5">{[["Économie",world?.economie??100],["Technologie",world?.technologie??100],["Emploi",world?.emploi??100],["International",world?.international??50]].map(([l,v])=><div key={l as string}><div className="flex justify-between text-[10px] text-slate"><span>{l as string}</span><b>{Math.round(v as number)}</b></div><div className="progress-track mt-1"><div className="progress-fill" style={{width:`${pct(v as number)}%`}}/></div></div>)}</div><div className="mt-4 rounded-xl bg-paper p-3 text-xs"><span className="text-slate">Secteur porteur :</span> <b>{world?.secteurFort??"Ingénierie"}</b></div></div><div className="game-card p-5"><div className="text-[10px] uppercase tracking-[.18em] text-slate font-bold">📜 Chronique</div><div className="mt-3 space-y-3">{(d?.journal??[]).slice(0,4).map(j=><div key={j.id} className="border-l-2 border-violet-300 pl-3"><div className="text-xs font-semibold">{j.title}</div><div className="text-[11px] text-slate mt-1">{j.body}</div></div>)}{!(d?.journal?.length) && <p className="text-xs text-slate">Les grands moments de ta génération apparaîtront ici.</p>}</div></div><EventFeed eleves={eleves}/></div></section></div>}
-function phaseLabel(x:string){return ({T1:"Observer les premiers signaux",T2:"Faire progresser les talents",T3:"Créer le déclic",examen:"Le moment de vérité",orientation:"Choisir les trajectoires",annee_suivante:"Une nouvelle année commence"} as Record<string,string>)[x]??x}
-function objectiveTarget(o:any){return o?.target??1}
+const ETAPES = [
+  { id: "T1", nom: "Trimestre 1", bouton: "Simuler le trimestre 1" },
+  { id: "T2", nom: "Trimestre 2", bouton: "Simuler le trimestre 2" },
+  { id: "T3", nom: "Trimestre 3", bouton: "Simuler le trimestre 3" },
+  { id: "examen", nom: "BEPC & Bac", bouton: "Passer le BEPC et le Bac" },
+  { id: "orientation", nom: "Fin d'année", bouton: "Décider des passages et des renvois" },
+  { id: "annee_suivante", nom: "Rentrée", bouton: "Commencer l'année suivante" },
+];
+
+const SCOLARISE = ["actif", "redoublant", "universite"];
+const n1 = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
+const nomNiveau = (n: string) => (NOM_NIVEAU as Record<string, string>)[n] ?? n;
+
+/** Moyenne de l'année en cours (pondérée T1 = 1, T2 = T3 = 2), ou null si aucun trimestre. */
+function moyenneEnCours(e: Eleve, annee: string): number | null {
+  const poids: Record<number, number> = { 1: 1, 2: 2, 3: 2 };
+  const ms = e.moyennes.filter((m) => m.annee === annee);
+  if (!ms.length) return null;
+  const annuelle = ms.find((m) => m.moyenneAnnuelle !== undefined)?.moyenneAnnuelle;
+  if (annuelle !== undefined) return annuelle;
+  const tot = ms.reduce((t, m) => t + m.moyenneGenerale * (poids[m.trimestre] ?? 1), 0);
+  return tot / ms.reduce((t, m) => t + (poids[m.trimestre] ?? 1), 0);
+}
+
+export default function Dashboard() {
+  const s = useAcademyStore((x) => x.session);
+  const avancer = useAcademyStore((x) => x.avancerEtape);
+  const bilan = useAcademyStore((x) => x.dernierBilan);
+
+  if (!s) {
+    return (
+      <div className="page">
+        <div className="card p-8 max-w-xl">
+          <h1 className="font-display text-3xl">Aucune promotion en cours</h1>
+          <p className="text-slate mt-2">Crée une promotion de 600 élèves pour commencer l&apos;année scolaire.</p>
+          <Link href="/" className="btn-primary mt-5">Créer une promotion</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const eleves = Object.values(s.eleves);
+  const scolarises = eleves.filter((e) => SCOLARISE.includes(e.statut));
+  const renvoyes = eleves.filter((e) => e.statut === "recale");
+  const auTravail = eleves.filter((e) => e.carriere);
+  const terminee = scolarises.length === 0;
+  const annee = s.anneeCourante.libelle;
+  const etapeIndex = ETAPES.findIndex((e) => e.id === s.anneeCourante.etapeCourante);
+  const etape = ETAPES[etapeIndex] ?? ETAPES[0];
+
+  const parNiveau = new Map<string, number>();
+  scolarises.forEach((e) => parNiveau.set(e.niveau, (parNiveau.get(e.niveau) ?? 0) + 1));
+
+  const enDanger = scolarises
+    .map((e) => ({ e, m: moyenneEnCours(e, annee) }))
+    .filter((x): x is { e: Eleve; m: number } => x.m !== null && x.m < SEUIL_RENVOI)
+    .sort((a, b) => a.m - b.m);
+
+  const meilleursSalaires = [...auTravail].sort((a, b) => (b.carriere!.salaireMensuel) - (a.carriere!.salaireMensuel)).slice(0, 5);
+
+  return (
+    <div className="page space-y-6">
+      <section className="turn-bar">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <p className="text-sm text-white/60">{s.nomSession}, année {annee}</p>
+            <h1 className="font-display text-3xl md:text-4xl mt-1">{terminee ? "Promotion terminée" : etape.nom}</h1>
+            {!terminee && (
+              <ol className="flex flex-wrap gap-1.5 mt-4" aria-label="Étapes de l'année">
+                {ETAPES.map((e, i) => (
+                  <li key={e.id} className={`step-pill ${i === etapeIndex ? "is-current" : i < etapeIndex ? "is-done" : ""}`}>{e.nom}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+          <dl className="grid grid-cols-3 gap-x-8 gap-y-3">
+            <Stat label="Scolarisés" value={scolarises.length} />
+            <Stat label="Renvoyés" value={renvoyes.length} />
+            <Stat label="Au travail" value={auTravail.length} />
+          </dl>
+        </div>
+        {!terminee && (
+          <button onClick={avancer} className="bell mt-6 w-full sm:w-auto sm:px-8">{etape.bouton}</button>
+        )}
+      </section>
+
+      <p className="text-sm text-slate max-w-[80ch]">
+        Règles : pas de redoublement. Un élève dont la moyenne de l&apos;année est sous {SEUIL_RENVOI}, ou qui échoue au BEPC
+        (en 3e) ou au Bac (en Terminale), est renvoyé définitivement. On suit chaque élève jusqu&apos;à son premier emploi.
+      </p>
+
+      {terminee && (
+        <section className="card p-6">
+          <h2 className="font-display text-2xl">Tous les élèves ont quitté l&apos;Académie</h2>
+          <p className="text-sm text-slate mt-1">
+            Sur {eleves.length} élèves entrés en 3e, {auTravail.length} ont obtenu un emploi et {renvoyes.length} ont été renvoyés.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-4">
+            <Link href="/carrieres" className="btn-primary">Voir les métiers</Link>
+            <Link href="/" className="btn-ghost">Nouvelle promotion</Link>
+          </div>
+        </section>
+      )}
+
+      {bilan && (bilan.renvoyes.length > 0 || bilan.embauches.length > 0) && (
+        <section className="grid lg:grid-cols-2 gap-6">
+          {bilan.renvoyes.length > 0 && (
+            <div className="card p-5">
+              <h2 className="font-display text-xl">Renvoyés à la fin de {bilan.annee}</h2>
+              <p className="text-sm text-slate">{bilan.renvoyes.length} élève{bilan.renvoyes.length > 1 ? "s" : ""} quitte{bilan.renvoyes.length > 1 ? "nt" : ""} l&apos;Académie.</p>
+              <ul className="mt-3 divide-y divide-line max-h-80 overflow-y-auto scrollbar-thin">
+                {bilan.renvoyes.map((r) => (
+                  <li key={r.matricule} className="py-2">
+                    <Link href={`/eleves/${r.matricule}`} className="text-sm font-semibold hover:underline">{r.nom}</Link>
+                    <span className="text-sm text-slate">, {s.eleves[r.matricule] ? nomClasseEleve(s, s.eleves[r.matricule]) : nomNiveau(r.niveau)}</span>
+                    <p className="text-xs text-redpen">{r.motif.replace(/^Renvoyé\(e\) : /, "")}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {bilan.embauches.length > 0 && (
+            <div className="card p-5">
+              <h2 className="font-display text-xl">Premier emploi</h2>
+              <p className="text-sm text-slate">{bilan.embauches.length} ancien{bilan.embauches.length > 1 ? "s" : ""} élève{bilan.embauches.length > 1 ? "s" : ""} entre{bilan.embauches.length > 1 ? "nt" : ""} dans la vie active.</p>
+              <ul className="mt-3 divide-y divide-line max-h-80 overflow-y-auto scrollbar-thin">
+                {bilan.embauches.map((r) => (
+                  <li key={r.matricule} className="py-2 flex justify-between gap-3">
+                    <span>
+                      <Link href={`/eleves/${r.matricule}`} className="text-sm font-semibold hover:underline">{r.nom}</Link>
+                      <span className="block text-xs text-slate">{r.metier}, {r.entreprise}</span>
+                    </span>
+                    <span className="text-sm tabular-nums whitespace-nowrap">{fcfa(r.salaire)}/mois</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="grid lg:grid-cols-2 gap-6 items-start">
+        {!terminee && (
+          <div className="card p-5">
+            <h2 className="font-display text-xl">Sous la barre des {SEUIL_RENVOI}</h2>
+            {enDanger.length ? (
+              <>
+                <p className="text-sm text-slate">
+                  {enDanger.length} élève{enDanger.length > 1 ? "s" : ""} ser{enDanger.length > 1 ? "aient" : "ait"} renvoyé{enDanger.length > 1 ? "s" : ""} si l&apos;année s&apos;arrêtait aujourd&apos;hui.
+                </p>
+                <ul className="mt-3 divide-y divide-line max-h-80 overflow-y-auto scrollbar-thin">
+                  {enDanger.map(({ e, m }) => (
+                    <li key={e.matricule} className="py-2 flex justify-between gap-3 text-sm">
+                      <Link href={`/eleves/${e.matricule}`} className="hover:underline">{e.prenom} {e.nom} <span className="text-slate">, {nomClasseEleve(s, e)}</span></Link>
+                      <span className="tabular-nums font-semibold text-redpen">{n1(m)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="text-sm text-slate mt-1">
+                {s.anneeCourante.etapeCourante === "T1" ? "Aucune note pour cette année : simule le premier trimestre." : "Aucun élève sous la barre pour l'instant."}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="card p-5">
+          <h2 className="font-display text-xl">Où en sont les élèves</h2>
+          <table className="w-full text-sm mt-3">
+            <tbody>
+              {[...parNiveau.entries()].sort((a, b) => b[1] - a[1]).map(([niveau, n]) => (
+                <tr key={niveau} className="border-t border-line">
+                  <td className="py-2">{nomNiveau(niveau)}</td>
+                  <td className="py-2 text-right tabular-nums">{n}</td>
+                </tr>
+              ))}
+              {auTravail.length > 0 && (
+                <tr className="border-t border-line"><td className="py-2">Au travail</td><td className="py-2 text-right tabular-nums">{auTravail.length}</td></tr>
+              )}
+              {renvoyes.length > 0 && (
+                <tr className="border-t border-line text-redpen"><td className="py-2">Renvoyés</td><td className="py-2 text-right tabular-nums">{renvoyes.length}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {meilleursSalaires.length > 0 && (
+          <div className="card p-5">
+            <h2 className="font-display text-xl">Meilleurs salaires de départ</h2>
+            <ul className="mt-3 divide-y divide-line">
+              {meilleursSalaires.map((e) => (
+                <li key={e.matricule} className="py-2 flex justify-between gap-3 text-sm">
+                  <span>
+                    <Link href={`/eleves/${e.matricule}`} className="font-semibold hover:underline">{e.prenom} {e.nom}</Link>
+                    <span className="block text-xs text-slate">{e.carriere!.nom}, {e.carriere!.entreprise}</span>
+                  </span>
+                  <span className="tabular-nums whitespace-nowrap">{fcfa(e.carriere!.salaireMensuel)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <dt className="text-xs text-white/55">{label}</dt>
+      <dd className="font-display text-3xl tabular-nums">{value}</dd>
+    </div>
+  );
+}

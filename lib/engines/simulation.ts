@@ -1,6 +1,6 @@
 import { Classe, Eleve, Niveau, Session } from "../models/types";
 import { genererNoteBrute } from "./potential";
-import { demarrerCarriere, avancerCarriereEleve } from "./carriere";
+import { demarrerCarriere } from "./carriere";
 import { avancerPatrimoineEleve } from "./patrimoine";
 import { avancerMariages } from "./mariage";
 import { choisirSpecialiteIngenieur } from "../data/specialitesIngenieur";
@@ -125,10 +125,12 @@ function recalculerMoyenneTrimestreEleve(
       rangGeneration: 0,
     };
     eleve.moyennes.push(entree);
-    calculerIndicateurProgression(eleve);
   }
   entree.parMatiere = parMatiere;
   entree.moyenneGenerale = moyenneGenerale;
+  // Calculé APRÈS l'enregistrement de la moyenne : avant, la nouvelle entrée
+  // valait encore 0 et tous les élèves affichaient une chute de -100.
+  calculerIndicateurProgression(eleve);
 
   const mention = calculerMention(moyenneGenerale);
   if (mention) {
@@ -480,9 +482,11 @@ function traiterExamenEleve(session: Session, eleve: Eleve, rng: RNG): void {
 
     derniere.pointsExamen = Math.round(totalPoints * 10) / 10;
     derniere.pointsExamenMax = pointsMax;
+    derniere.noteExamen = Math.round(noteExamenSur20 * 100) / 100;
   }
 
   eleve.competences.progression = calculerIndicateurProgression(eleve);
+  derniere.moyenneAnnuelle = moyenneClasse;
   derniere.moyenneGenerale = moyenneFinale;
   derniere.examenTraite = true;
 }
@@ -558,33 +562,21 @@ function traiterOrientationEleve(session: Session, eleve: Eleve, rng: RNG): void
     );
   }
 
-  const decision = decisionProgression(eleve, session.anneeCourante.libelle);
+  const { decision, motif } = decisionProgression(eleve);
 
-  if (decision === "recale") {
+  if (decision === "renvoi") {
     eleve.statut = "recale";
     eleve.historiqueOrientation.push({
       annee: session.anneeCourante.libelle,
       niveauOrigine: eleve.niveau,
       niveauDestination: "recale",
-      motif: "Résultats très insuffisants sur l'année.",
+      motif,
       scoreDetail: {},
     });
     return;
   }
 
-  if (decision === "avertissement") {
-    // Passage accepté mais fragile — on le trace pour rester transparent
-    // sans pour autant bloquer la progression.
-    eleve.historiqueOrientation.push({
-      annee: session.anneeCourante.libelle,
-      niveauOrigine: eleve.niveau,
-      niveauDestination: eleve.niveau,
-      motif: "Passage accordé avec avertissement — résultats fragiles à surveiller.",
-      scoreDetail: {},
-    });
-  }
-
-  // passage (ou avertissement) -> orientation vers le niveau suivant
+  // passage -> orientation vers le niveau suivant
   if (estPostBac(eleve.niveau)) {
     avancerUneAnneePostBac(eleve, session.anneeCourante.libelle, rng);
     return;
@@ -669,15 +661,8 @@ export function simulerOrientation(session: Session): void {
   // Chimie après leur 2e année d'université, selon critères.
   verifierRepechageIngenieur(session, rng, session.anneeCourante.libelle);
 
-  // Les diplômés déjà en poste évoluent dans leur carrière (promotion,
-  // entrepreneuriat, expatriation, retraite) chaque année, indépendamment
-  // du reste de la promotion.
-  const rngCarriere = rngDeSession(session, `CARRIERE-${session.anneeCourante.libelle}`);
-  Object.values(session.eleves).forEach((eleve) => {
-    if ((eleve.statut === "diplome") && eleve.carriere) {
-      avancerCarriereEleve(eleve, session.anneeCourante.libelle, rngCarriere);
-    }
-  });
+  // Le suivi d'un élève s'arrête à son premier emploi : sa carrière
+  // n'évolue plus (pas de promotion ni de retraite simulées).
 
   // Placements boursiers et achats de patrimoine des travailleurs les plus
   // aisés, indépendamment de leur évolution de carrière.
@@ -1172,15 +1157,7 @@ function recomposerClasses(session: Session): void {
 
   session.classes = nouvellesClasses;
 
-  // Favoris : les 50 meilleurs de la toute première composition post-3e
-  // sont figés définitivement — jamais recalculés ni remplacés ensuite,
-  // quoi qu'il arrive à chacun par la suite.
-  if (session.favoris.length === 0) {
-    session.favoris = Object.values(session.eleves)
-      .sort((a, b) => moyenneCumulee(b) - moyenneCumulee(a))
-      .slice(0, 50)
-      .map((e) => e.matricule);
-  }
+  // Les favoris sont choisis uniquement par le joueur (aucune sélection automatique).
 }
 
 /** Passe à l'année scolaire suivante et réinitialise la timeline. */
@@ -1191,7 +1168,14 @@ export function passerAnneeSuivante(session: Session): void {
   session.anneeCourante = { libelle: nouvelleAnnee, trimestreCourant: 1, etapeCourante: "T1" };
 }
 
+/** Vrai tant qu'au moins un élève est encore scolarisé (collège, lycée ou post-bac). */
+export function partieEnCours(session: Session): boolean {
+  return Object.values(session.eleves).some((e) => estScolarise(e.statut));
+}
+
 export function etapeSuivante(session: Session): void {
+  // La partie s'arrête quand chaque élève travaille ou a été renvoyé.
+  if (!partieEnCours(session)) return;
   switch (session.anneeCourante.etapeCourante) {
     case "T1":
       simulerTrimestre(session, 1);

@@ -70,12 +70,28 @@ export function orienterFinDe3e(eleve: Eleve, annee: string): OrientationEntry {
   };
 }
 
-/** Décision de progression générique (passage / redoublement / recalage). */
-export function decisionProgression(eleve: Eleve, annee: string): "passage" | "avertissement" | "recale" {
-  const moyenne = moyenneEleve(eleve);
-  if (moyenne >= 12) return "passage";
-  if (moyenne >= 9.5) return "avertissement";
-  return "recale";
+/** Moyenne minimale pour continuer : en dessous, l'élève est renvoyé définitivement. */
+export const SEUIL_RENVOI = 10;
+const fr = (n: number) => n.toFixed(2).replace(".", ",");
+
+/**
+ * Règle unique de fin d'année, du collège au post-bac :
+ *  - pas de redoublement ;
+ *  - moyenne de l'année < 10 → renvoyé définitivement ;
+ *  - BEPC (3e) ou Bac (Terminale) < 10 → renvoyé définitivement ;
+ *  - sinon, passage.
+ */
+export function decisionProgression(eleve: Eleve): { decision: "passage" | "renvoi"; motif: string } {
+  const derniere = eleve.moyennes[eleve.moyennes.length - 1];
+  const annuelle = derniere?.moyenneAnnuelle ?? derniere?.moyenneGenerale ?? 0;
+  if (annuelle < SEUIL_RENVOI) {
+    return { decision: "renvoi", motif: `Renvoyé(e) : moyenne de l'année ${fr(annuelle)}/20, sous la barre des ${SEUIL_RENVOI}.` };
+  }
+  if (derniere?.noteExamen !== undefined && derniere.noteExamen < SEUIL_RENVOI) {
+    const examen = eleve.niveau === "3e" ? "BEPC" : "Bac";
+    return { decision: "renvoi", motif: `Renvoyé(e) : ${examen} échoué (${fr(derniere.noteExamen)}/20) malgré une moyenne de l'année de ${fr(annuelle)}/20.` };
+  }
+  return { decision: "passage", motif: "" };
 }
 
 /** Orientation après la Seconde C : 1ère C (fortement scientifique) ou 1ère D (SVT). */
@@ -124,25 +140,10 @@ export function niveauSuivant(niveau: Niveau): Niveau | null {
   return null; // Terminale -> fin (orientation universitaire)
 }
 
-/** Un élève ne passe un examen national (BEPC / Baccalauréat) qu'en 3e et
- * en Terminale. Les autres niveaux (Seconde, Première) sont évalués sur
- * la seule moyenne annuelle de contrôle continu. */
+/** Seules la 3e (BEPC) et la Terminale (Bac) passent un examen. Tous les
+ * autres niveaux, post-bac compris, sont jugés sur la seule moyenne de l'année. */
 export function estNiveauExamen(niveau: Niveau): boolean {
-  return (
-    niveau === "3e" ||
-    niveau === "TermA" ||
-    niveau === "TermC" ||
-    niveau === "TermD" ||
-    niveau === "PrepaScientifique" ||
-    niveau === "PrepaBio" ||
-    niveau === "PrepaGenieCivil" ||
-    niveau === "PrepaCommerce" ||
-    niveau === "PrepaLitteraire" ||
-    niveau === "DUT" ||
-    niveau === "Universite" ||
-    niveau === "EcoleIngenieurs" ||
-    niveau === "EcoleCommerce"
-  );
+  return niveau === "3e" || niveau === "TermA" || niveau === "TermC" || niveau === "TermD";
 }
 
 /** Orientation post-Terminale : classe préparatoire scientifique ou

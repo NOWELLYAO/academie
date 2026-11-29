@@ -5,7 +5,7 @@ export default function RangBadge({ rang }: { rang: number }) {
     return (
       <span
         title="1er"
-        className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full bg-gold text-ink text-[10px] font-bold"
+        className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full bg-gold text-ink text-xs font-bold"
       >
         1
       </span>
@@ -15,7 +15,7 @@ export default function RangBadge({ rang }: { rang: number }) {
     return (
       <span
         title={`${rang}e`}
-        className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full bg-gold-soft text-ink text-[10px] font-bold border border-gold"
+        className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full bg-gold-soft text-ink text-xs font-bold border border-gold"
       >
         {rang}
       </span>
@@ -24,7 +24,7 @@ export default function RangBadge({ rang }: { rang: number }) {
   return (
     <span
       title={`${rang}e — Top 5`}
-      className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full border border-gold text-gold text-[10px] font-semibold"
+      className="ml-1 inline-flex items-center justify-center h-5 w-5 rounded-full border border-gold text-brass-ink text-xs font-semibold"
     >
       {rang}
     </span>
