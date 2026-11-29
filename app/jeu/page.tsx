@@ -1,44 +1,497 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import PageHeader from "@/components/PageHeader";
 import { useAcademyStore } from "@/lib/store/useAcademyStore";
-import type { GameActionId } from "@/lib/models/types";
+import type { Eleve, GameActionId, Session } from "@/lib/models/types";
+import type { DecisionId } from "@/lib/engines/directeur";
+import {
+  ACTIONS, FCFA_PAR_POINT_RECOMPENSE, NOMBRE_CHAPITRES,
+  actionsDebloquees, chanceDefi, elevesActifs, elevesALaUne, moyenne, ResultatAction,
+} from "@/lib/engines/gameplay";
+import { matieresDuNiveau, NOM_NIVEAU } from "@/lib/data/subjects";
+import { qualifierPotentiel, qualifierVolatilite } from "@/lib/engines/potential";
+import RecapTour from "@/components/jeu/RecapTour";
 
-const money=(n:number)=>`${Math.round(n).toLocaleString("fr-FR")} FCFA`;
-const actionCards:{id:GameActionId;icon:string;title:string;desc:string;cost:string;color:string}[]=[
- {id:"observer",icon:"🔎",title:"Observer",desc:"Révèle les signaux faibles d'un élève prometteur.",cost:"1 action",color:"cyan"},
- {id:"coacher",icon:"🧠",title:"Coacher",desc:"Fais progresser discipline, résilience et compétences.",cost:"1 action",color:"violet"},
- {id:"defi",icon:"⚡",title:"Lancer un défi",desc:"Prends un risque pour accélérer une destinée.",cost:"1 action",color:"amber"},
- {id:"bourse",icon:"💰",title:"Bourse de rupture",desc:"Supprime une contrainte financière qui menace un parcours.",cost:"1 action · 1 M FCFA",color:"green"},
- {id:"projet",icon:"🚀",title:"Projet étudiant",desc:"Transforme une idée en prototype et prépare l'innovation.",cost:"1 action · 0,5 M FCFA",color:"pink"},
- {id:"concours",icon:"🏆",title:"Concours stratégique",desc:"Expose un talent au regard du monde et augmente son réseau.",cost:"1 action",color:"blue"},
+/* ---------------------------------------------------------------- helpers */
+
+const fcfa = (n: number) =>
+  Math.abs(n) >= 1_000_000
+    ? `${(n / 1_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M FCFA`
+    : `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
+
+/** Nombre au format français, une décimale. */
+const n1 = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const ETAPES = [
+  { id: "T1", nom: "Trimestre 1", bouton: "Simuler le trimestre 1" },
+  { id: "T2", nom: "Trimestre 2", bouton: "Simuler le trimestre 2" },
+  { id: "T3", nom: "Trimestre 3", bouton: "Simuler le trimestre 3" },
+  { id: "examen", nom: "Examens", bouton: "Passer les examens" },
+  { id: "orientation", nom: "Orientation", bouton: "Orienter les élèves" },
+  { id: "annee_suivante", nom: "Rentrée", bouton: "Commencer la nouvelle année" },
 ];
-function score(e:any){return e.moyennes?.at(-1)?.moyenneGenerale??0}
-export default function JeuPage(){
- const s=useAcademyStore(x=>x.session); const play=useAcademyStore(x=>x.executerActionJeu); const init=useAcademyStore(x=>x.initialiserJeu); const protect=useAcademyStore(x=>x.protegerEleveDirecteur);
- const [selected,setSelected]=useState(""); const [notice,setNotice]=useState("");
- useEffect(()=>{if(s && !s.jeu) init();},[s,init]);
- if(!s)return <div className="p-8"><div className="game-card p-8 max-w-xl"><h1 className="font-display text-3xl">Aucune partie</h1><Link href="/" className="inline-block mt-4 rounded-xl bg-ink text-white px-4 py-3">Créer une génération →</Link></div></div>;
- const d=s.directeur; const g=s.jeu; if(!d||!g)return <div className="p-8">Initialisation du jeu…</div>;
- const students=Object.values(s.eleves).filter(e=>["actif","redoublant","universite"].includes(e.statut)).sort((a,b)=>score(b)-score(a));
- const selectedStudent=students.find(e=>e.matricule===selected)??students[0];
- const current=g.objectives.find(o=>!o.complete)??g.objectives[g.objectives.length-1];
- const pct=current?Math.min(100,current.progression/current.cible*100):100;
- const doAction=(id:GameActionId)=>{const r=play(id,selectedStudent?.matricule);setNotice(r.message);};
- return <div className="max-w-[1500px] mx-auto p-4 md:p-7 lg:p-9 space-y-6">
-  <PageHeader eyebrow={`🎮 Centre de jeu · Chapitre ${g.chapter}`} title={g.chapterTitle} description="Chaque clic est une décision. Chaque décision modifie une trajectoire. Ton objectif n'est pas de tout contrôler : c'est de faire les bons choix au bon moment."/>
-  <section className="game-card p-4 md:p-5 border-violet-200 bg-gradient-to-r from-violet-50 via-white to-amber-50"><div className="flex gap-3 items-start"><div className="text-2xl">🧭</div><div><div className="text-[10px] uppercase tracking-[.18em] text-violet-700 font-bold">Mode guidé</div><p className="text-sm mt-1"><b>Une seule chose à faire maintenant :</b> choisis un élève puis utilise l’action qui correspond à ta mission. Après chaque décision, lis la conséquence avant de continuer.</p></div></div></section>
-  <section className="game-hero rounded-[28px] p-5 md:p-7 text-white relative overflow-hidden"><div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-violet-500/25 blur-3xl"/><div className="absolute -left-20 -bottom-32 w-72 h-72 rounded-full bg-cyan-400/15 blur-3xl"/><div className="relative grid xl:grid-cols-[1fr_auto] gap-6 items-center"><div><div className="flex items-center gap-3 text-xs text-white/60"><span className="badge-live">● EN JEU</span><span>{s.anneeCourante.libelle}</span><span>·</span><span>{s.anneeCourante.etapeCourante}</span></div><div className="flex flex-wrap items-end gap-5 mt-5"><div><div className="text-[10px] uppercase tracking-[.18em] text-amber-300">Points</div><div className="font-display text-4xl">{g.score.toLocaleString("fr-FR")}</div></div><div><div className="text-[10px] uppercase tracking-[.18em] text-cyan-300">Combo</div><div className="font-display text-4xl">x{Math.max(1,g.combo)}</div></div><div><div className="text-[10px] uppercase tracking-[.18em] text-violet-300">Actions</div><div className="font-display text-4xl">{g.actionPoints}/{g.maxActionPoints}</div></div></div></div><div className="min-w-[260px] rounded-2xl bg-white/8 border border-white/10 p-4"><div className="text-[10px] uppercase tracking-[.18em] text-amber-300">🎯 Mission active</div><div className="font-semibold mt-2">{current?.titre??"Toutes les missions accomplies"}</div><div className="text-xs text-white/50 mt-1">{current?.description??"Tu as terminé ce chapitre."}</div>{current&&<><div className="flex justify-between text-[10px] text-white/45 mt-4"><span>{Math.round(current.progression)} / {current.cible}</span><b>{Math.round(pct)}%</b></div><div className="h-2 rounded-full bg-white/10 mt-1 overflow-hidden"><div className="h-full bg-gradient-to-r from-amber-300 to-violet-400" style={{width:`${pct}%`}}/></div></>}</div></div></section>
-  {notice&&<div className="game-card p-4 border-violet-200 bg-violet-50 flex items-center justify-between"><div><b>✓ Conséquence :</b> <span className="text-slate">{notice}</span></div><button onClick={()=>setNotice("")} className="text-slate">×</button></div>}
-  <section className="grid xl:grid-cols-[1.35fr_.65fr] gap-6">
-   <div className="space-y-5"><div className="flex flex-col md:flex-row md:items-end justify-between gap-3"><div><div className="section-kicker">Choisis ton intervention</div><h2 className="font-display text-2xl mt-1">6 actions, 6 façons de changer un destin</h2></div><select value={selectedStudent?.matricule??""} onChange={e=>setSelected(e.target.value)} className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm max-w-full"><option value="">Élève cible : {selectedStudent?`${selectedStudent.prenom} ${selectedStudent.nom}`:"automatique"}</option>{students.slice(0,30).map(e=><option key={e.matricule} value={e.matricule}>{e.prenom} {e.nom} · {score(e).toFixed(1)}/20</option>)}</select></div>
-    <div className="grid md:grid-cols-2 gap-4">{actionCards.map(a=>{const locked=!g.unlocked.includes(a.id);return <button key={a.id} disabled={locked||g.actionPoints<=0} onClick={()=>doAction(a.id)} className={`game-action ${a.color} text-left disabled:opacity-40 disabled:cursor-not-allowed`}><div className="flex items-start justify-between"><span className="text-3xl">{a.icon}</span><span className="text-[10px] rounded-full bg-white/70 px-2 py-1">{locked?"🔒 à débloquer":a.cost}</span></div><div className="font-display text-xl mt-4">{a.title}</div><div className="text-xs text-slate mt-1 leading-relaxed">{a.desc}</div><div className="mt-4 text-[11px] font-bold">{locked?"Progresse dans l'histoire":"JOUER →"}</div></button>})}</div>
-    <div className="game-card p-5"><div className="section-kicker">Dernières conséquences</div><div className="mt-3 divide-y divide-line">{g.actionLog.slice(0,6).map(x=><div key={x.id} className="py-3 flex gap-3"><div className="w-8 h-8 rounded-lg bg-paper flex items-center justify-center">{actionCards.find(a=>a.id===x.action)?.icon??"✦"}</div><div className="flex-1"><div className="text-sm font-semibold">{x.titre}</div><div className="text-xs text-slate mt-1">{x.effet}</div></div><div className="text-xs font-bold">+{x.score}</div></div>)}{!g.actionLog.length&&<p className="text-sm text-slate">Tes premières décisions apparaîtront ici.</p>}</div></div>
-   </div>
-   <aside className="space-y-5"><div className="game-card p-5"><div className="section-kicker">👤 Élève ciblé</div><div className="flex items-center gap-3 mt-4"><div className="avatar-orb">{selectedStudent?.prenom?.[0]??"?"}</div><div><div className="font-display text-xl">{selectedStudent?`${selectedStudent.prenom} ${selectedStudent.nom}`:"—"}</div><div className="text-xs text-slate">{selectedStudent?.niveau} · {score(selectedStudent).toFixed(2)}/20</div></div></div>{selectedStudent&&<div className="grid grid-cols-2 gap-2 mt-5">{[["Assiduité",selectedStudent.assiduite],["Progression",selectedStudent.competences.progression],["Résilience",Math.round((d.psychologie[selectedStudent.matricule]?.resilience??0))],["Leadership",Math.round((d.psychologie[selectedStudent.matricule]?.leadership??0))]].map(([k,v])=><div key={String(k)} className="rounded-xl bg-paper p-3"><div className="text-[10px] text-slate">{k}</div><div className="font-semibold mt-1">{Math.round(Number(v))}</div></div>)}</div>}{selectedStudent&&<button onClick={()=>{const ok=protect(selectedStudent.matricule);setNotice(ok?"Élève ajouté aux protégés de la Direction.":"Impossible de modifier cette protection.")}} className="w-full mt-4 rounded-xl border border-line px-4 py-3 text-xs font-semibold hover:border-ink">⭐ Protéger / retirer de la liste</button>}</div>
-   <div className="game-card p-5"><div className="section-kicker">🏆 Objectifs du chapitre</div><div className="space-y-3 mt-4">{g.objectives.map(o=><div key={o.id} className={`rounded-xl p-3 border ${o.complete?"border-green-200 bg-green-50":"border-line bg-white"}`}><div className="flex justify-between gap-2"><span className="text-sm font-semibold">{o.complete?"✓ ":"○ "}{o.titre}</span><span className="text-[10px] font-bold">+{money(o.reward)}</span></div><div className="text-[11px] text-slate mt-1">{o.description}</div><div className="flex justify-between text-[10px] text-slate mt-2"><span>{Math.min(o.progression,o.cible)} / {o.cible}</span><span>{Math.round(Math.min(100,o.progression/o.cible*100))}%</span></div></div>)}</div></div>
-   <div className="game-card p-5 bg-gradient-to-br from-amber-50 to-white"><div className="section-kicker">💡 Conseil du directeur</div><p className="font-display text-xl mt-2">Ne poursuis pas uniquement les meilleurs.</p><p className="text-xs text-slate mt-2 leading-relaxed">Les plus grandes histoires viennent parfois d'un élève moyen dont la résilience, la curiosité ou la créativité n'a pas encore été révélée.</p></div></aside>
-  </section>
- </div>;
+
+const DECISIONS: { id: DecisionId; icon: string; titre: string; cout: number; texte: string }[] = [
+  { id: "soutien", icon: "🛟", titre: "Plan de soutien", cout: 5_000_000, texte: "Les élèves sous 10/20 renforcent leurs points faibles." },
+  { id: "excellence", icon: "🏆", titre: "Programme d'excellence", cout: 8_000_000, texte: "Les élèves à 14/20 et plus accélèrent dans leurs points forts." },
+  { id: "laboratoire", icon: "🧪", titre: "Laboratoire", cout: 12_000_000, texte: "Informatique et créativité pour tous. Grosse réputation." },
+  { id: "mentorat", icon: "🤝", titre: "Réseau de mentorat", cout: 6_000_000, texte: "Leadership et résilience pour les plus ambitieux." },
+  { id: "orientation", icon: "🧭", titre: "Cellule d'orientation", cout: 4_000_000, texte: "Tous les élèves apprennent un peu plus vite." },
+  { id: "international", icon: "🌍", titre: "Programme international", cout: 10_000_000, texte: "Curiosité et ouverture pour toute la promotion." },
+  { id: "bourses", icon: "🎓", titre: "Fonds de bourses", cout: 7_000_000, texte: "Filet de sécurité pour les élèves en difficulté financière." },
+  { id: "innovation", icon: "🚀", titre: "Incubateur", cout: 15_000_000, texte: "Forte créativité pour tous. Grosse réputation." },
+];
+
+/* ---------------------------------------------------------------- page */
+
+export default function JeuPage() {
+  const s = useAcademyStore((x) => x.session);
+  const jouer = useAcademyStore((x) => x.executerActionJeu);
+  const proteger = useAcademyStore((x) => x.protegerEleveDirecteur);
+  const choisir = useAcademyStore((x) => x.resoudreEvenementDirecteur);
+  const investir = useAcademyStore((x) => x.appliquerDecisionDirecteur);
+  const avancer = useAcademyStore((x) => x.avancerEtape);
+  const recap = useAcademyStore((x) => x.dernierRecap);
+  const fermerRecap = useAcademyStore((x) => x.fermerRecap);
+
+  // Arrivée depuis une fiche élève : /jeu?eleve=MATRICULE
+  const [selection, setSelection] = useState<string>(() =>
+    typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("eleve") ?? ""
+  );
+  const [resultat, setResultat] = useState<(ResultatAction & { cible: string; action: GameActionId }) | null>(null);
+  const [recherche, setRecherche] = useState("");
+  const [investOuvert, setInvestOuvert] = useState(false);
+
+  const une = useMemo(() => (s ? elevesALaUne(s) : null), [s]);
+  const resultatsRecherche = useMemo(() => {
+    if (!s || recherche.trim().length < 2) return [];
+    const q = recherche.trim().toLowerCase();
+    return elevesActifs(s)
+      .filter((e) => `${e.prenom} ${e.nom} ${e.matricule}`.toLowerCase().includes(q))
+      .slice(0, 8);
+  }, [s, recherche]);
+
+  if (!s) {
+    return (
+      <div className="page">
+        <div className="card p-8 max-w-xl">
+          <h1 className="font-display text-3xl">Aucune partie en cours</h1>
+          <p className="text-slate mt-2">Crée une génération de 600 élèves pour commencer.</p>
+          <Link href="/" className="btn-primary mt-5 inline-flex">Créer une partie</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const d = s.directeur;
+  const g = s.jeu;
+  if (!d || !g || !une) return <div className="page">Préparation de la partie…</div>;
+
+  const actifs = elevesActifs(s);
+  const etapeIndex = ETAPES.findIndex((e) => e.id === s.anneeCourante.etapeCourante);
+  const etape = ETAPES[etapeIndex] ?? ETAPES[0];
+  const eleve: Eleve | undefined = s.eleves[selection] ?? une.talents[0];
+  const debloquees = actionsDebloquees(g);
+  const evenement = d.pendingEvent && !d.pendingEvent.resolved ? d.pendingEvent : null;
+  const investiCetteAnnee = d.anneeDerniereDecision === s.anneeCourante.libelle;
+  const scolariteTerminee = actifs.length === 0;
+
+  const agir = (id: GameActionId) => {
+    if (!eleve) return;
+    const r = jouer(id, eleve.matricule);
+    setResultat({ ...r, cible: eleve.matricule, action: id });
+  };
+
+  return (
+    <div className="page space-y-6 pb-28 xl:pb-8">
+      {recap && <RecapTour recap={recap} onClose={fermerRecap} />}
+
+      {!scolariteTerminee && (
+        <div className="xl:hidden fixed bottom-0 inset-x-0 md:left-[248px] z-30 bg-white/95 backdrop-blur border-t border-line px-4 py-3 safe-bottom flex items-center gap-3">
+          <p className="text-xs text-slate flex-1">{g.actionPoints} action{g.actionPoints > 1 ? "s" : ""} restante{g.actionPoints > 1 ? "s" : ""}</p>
+          <button onClick={avancer} className="bell py-3 px-5 text-sm">{etape.bouton}</button>
+        </div>
+      )}
+
+      {/* ------------------------------------------------ barre de tour */}
+      <section className="turn-bar">
+        <div className="flex flex-wrap items-start justify-between gap-6">
+          <div>
+            <p className="text-sm text-white/60">{s.nomSession} — {s.anneeCourante.libelle}</p>
+            <h1 className="font-display text-3xl md:text-4xl mt-1">{etape.nom}</h1>
+            <ol className="flex flex-wrap gap-1.5 mt-4" aria-label="Étapes de l'année">
+              {ETAPES.map((e, i) => (
+                <li key={e.id} className={`step-pill ${i === etapeIndex ? "is-current" : i < etapeIndex ? "is-done" : ""}`}>
+                  {e.nom}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-3">
+            <Stat label="Actions" value={`${g.actionPoints} / ${g.maxActionPoints}`} />
+            <Stat label="Points" value={g.score.toLocaleString("fr-FR")} />
+            <Stat label="Budget" value={fcfa(d.budget)} />
+            <Stat label="Réputation" value={`${d.reputAcademie}/100`} />
+          </dl>
+        </div>
+      </section>
+
+      {g.victory && (
+        <div className="card p-5 border-brass bg-brass-soft">
+          <p className="font-display text-2xl">Tu as terminé les {NOMBRE_CHAPITRES} chapitres.</p>
+          <p className="text-sm text-slate mt-1">Ta génération entre dans la légende. Tu peux continuer à jouer pour suivre leurs destinées.</p>
+        </div>
+      )}
+
+      {scolariteTerminee && (
+        <div className="card p-6">
+          <p className="font-display text-2xl">Toute ta promotion a quitté l&apos;Académie.</p>
+          <p className="text-sm text-slate mt-1">Il n&apos;y a plus d&apos;élève à accompagner. Découvre ce qu&apos;ils sont devenus.</p>
+          <div className="flex gap-2 mt-4">
+            <Link href="/carrieres" className="btn-primary">Voir les carrières</Link>
+            <Link href="/hall-of-fame" className="btn-ghost">Hall of Fame</Link>
+          </div>
+        </div>
+      )}
+
+      <div className="grid xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+        <div className="space-y-6 min-w-0">
+          {/* ------------------------------------------------ événement */}
+          {evenement && (
+            <section className="card p-5 md:p-6 border-brass">
+              <div className="flex gap-4">
+                <span className="text-3xl" aria-hidden>{evenement.icon}</span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-2xl">{evenement.title.replace(/^\S+\s/, "")}</h2>
+                  <p className="text-sm text-slate mt-1 max-w-[70ch]">{evenement.body}</p>
+                </div>
+              </div>
+              <div className="grid md:grid-cols-3 gap-3 mt-5">
+                {evenement.choices.map((c) => (
+                  <button key={c.id} onClick={() => { choisir(c.id); if (evenement.matricule) setSelection(evenement.matricule); }} className="choice">
+                    <span className="font-semibold">{c.label}</span>
+                    <span className="text-xs text-slate mt-1">{c.description}</span>
+                    <span className="text-xs mt-3 text-ink">{c.consequence}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ------------------------------------------------ choix de l'élève */}
+          <section className="card p-5 md:p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 className="font-display text-2xl">Choisis un élève</h2>
+              <div className="relative w-full sm:w-72">
+                <input
+                  value={recherche}
+                  onChange={(e) => setRecherche(e.target.value)}
+                  placeholder="Chercher un élève par nom…"
+                  className="input w-full"
+                  aria-label="Chercher un élève"
+                />
+                {resultatsRecherche.length > 0 && (
+                  <ul className="absolute z-20 mt-1 w-full card p-1 shadow-lg">
+                    {resultatsRecherche.map((e) => (
+                      <li key={e.matricule}>
+                        <button className="w-full text-left px-3 py-2 rounded-lg hover:bg-paper text-sm flex justify-between"
+                          onClick={() => { setSelection(e.matricule); setRecherche(""); }}>
+                          <span>{e.prenom} {e.nom}</span>
+                          <span className="text-slate tabular-nums">{n1(moyenne(e))}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+            <div className="grid md:grid-cols-3 gap-4 mt-5">
+              <Groupe titre="Les meilleurs" aide="Les têtes de classe actuelles." eleves={une.talents} s={s} selection={eleve?.matricule} onSelect={setSelection} />
+              <Groupe titre="En difficulté" aide="Sous la moyenne : un coup de pouce peut tout changer." eleves={une.fragiles} s={s} selection={eleve?.matricule} onSelect={setSelection} />
+              <Groupe titre="Profils discrets" aide="Des élèves moyens, peut-être sous-estimés. Change à chaque étape." eleves={une.discrets} s={s} selection={eleve?.matricule} onSelect={setSelection} />
+            </div>
+            {d.protectedStudents.length > 0 && (
+              <div className="mt-5">
+                <p className="text-sm font-semibold">Tes protégés <span className="text-slate font-normal">({d.protectedStudents.length}/10)</span></p>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {d.protectedStudents.map((m) => s.eleves[m]).filter(Boolean).map((e) => (
+                    <button key={e.matricule} onClick={() => setSelection(e.matricule)}
+                      className={`chip ${eleve?.matricule === e.matricule ? "is-active" : ""}`}>
+                      ★ {e.prenom} {e.nom[0]}. <span className="tabular-nums text-slate">{n1(moyenne(e))}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* ------------------------------------------------ fiche + actions */}
+          {eleve && (
+            <section className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-6">
+              <FicheEleve s={s} eleve={eleve} onProteger={() => proteger(eleve.matricule)} />
+              <div className="space-y-3">
+                <h2 className="font-display text-2xl">Agir sur {eleve.prenom}</h2>
+                {g.actionPoints === 0 && (
+                  <p className="text-sm text-slate">Tu as utilisé toutes tes actions. Termine le tour pour voir leurs effets sur les notes.</p>
+                )}
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {ACTIONS.map((a) => {
+                    const verrou = !debloquees.includes(a.id);
+                    const dejaObserve = a.id === "observer" && g.observes?.includes(eleve.matricule);
+                    const tropCher = a.cout > d.budget;
+                    const info = verrou
+                      ? `Chapitre ${a.chapitre}`
+                      : dejaObserve ? "Déjà observé"
+                      : a.id === "defi" ? (g.observes?.includes(eleve.matricule) ? `${Math.round(chanceDefi(s, eleve.matricule) * 100)} % de réussite` : "Chance inconnue")
+                      : a.cout ? fcfa(a.cout) : "Gratuit";
+                    return (
+                      <button key={a.id} onClick={() => agir(a.id)}
+                        disabled={verrou || dejaObserve || tropCher || g.actionPoints <= 0}
+                        className="action">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="text-2xl" aria-hidden>{verrou ? "🔒" : a.icon}</span>
+                          <span className="text-xs text-slate">{info}</span>
+                        </span>
+                        <span className="font-semibold mt-3">{a.titre}</span>
+                        <span className="text-xs text-slate mt-1 leading-relaxed">{a.description}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {resultat && <Resultat r={resultat} s={s} onClose={() => setResultat(null)} />}
+              </div>
+            </section>
+          )}
+
+          {/* ------------------------------------------------ investissement */}
+          <section className="card p-5 md:p-6">
+            <button className="w-full flex items-center justify-between gap-4 text-left" onClick={() => setInvestOuvert(!investOuvert)} aria-expanded={investOuvert}>
+              <span>
+                <span className="font-display text-2xl block">Investissement de l&apos;année</span>
+                <span className="text-sm text-slate">
+                  {investiCetteAnnee
+                    ? `Déjà fait pour ${s.anneeCourante.libelle} : ${DECISIONS.find((x) => x.id === d.decisions.at(-1)?.id)?.titre ?? "—"}.`
+                    : "Un seul investissement par année scolaire. Il touche toute la promotion."}
+                </span>
+              </span>
+              <span className="text-xl text-slate" aria-hidden>{investOuvert ? "−" : "+"}</span>
+            </button>
+            {investOuvert && (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+                {DECISIONS.map((x) => (
+                  <button key={x.id} onClick={() => investir(x.id)} disabled={investiCetteAnnee || d.budget < x.cout} className="action min-h-0">
+                    <span className="flex items-center justify-between"><span className="text-xl" aria-hidden>{x.icon}</span><span className="text-xs text-slate">{fcfa(x.cout)}</span></span>
+                    <span className="font-semibold mt-2">{x.titre}</span>
+                    <span className="text-xs text-slate mt-1">{x.texte}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* ------------------------------------------------ colonne droite */}
+        <aside className="space-y-6 xl:sticky xl:top-6">
+          {!scolariteTerminee && (
+            <div className="card p-5 hidden xl:block">
+              <button onClick={avancer} className="bell w-full">
+                {etape.bouton}
+              </button>
+              <p className="text-xs text-slate mt-3 text-center">
+                {g.actionPoints > 0
+                  ? `Il te reste ${g.actionPoints} action${g.actionPoints > 1 ? "s" : ""} pour cette étape.`
+                  : "Toutes tes actions sont jouées."}
+              </p>
+            </div>
+          )}
+
+          <div className="card p-5">
+            <p className="text-sm text-slate">Chapitre {g.chapter} sur {NOMBRE_CHAPITRES}</p>
+            <h2 className="font-display text-2xl">{g.chapterTitle}</h2>
+            <ul className="space-y-4 mt-4">
+              {g.objectives.map((o) => {
+                const pct = Math.min(100, Math.round((o.progression / o.cible) * 100));
+                return (
+                  <li key={o.id}>
+                    <div className="flex justify-between gap-3 text-sm">
+                      <span className={o.complete ? "text-forest font-semibold" : "font-semibold"}>{o.complete ? "✓ " : ""}{o.titre}</span>
+                      <span className="tabular-nums text-slate">{Math.min(o.progression, o.cible)}/{o.cible}</span>
+                    </div>
+                    <p className="text-xs text-slate mt-0.5">{o.description}</p>
+                    <div className="bar mt-2"><div style={{ width: `${pct}%` }} /></div>
+                    <p className="text-[11px] text-slate mt-1">Récompense : {o.reward.toLocaleString("fr-FR")} pts et {fcfa(o.reward * FCFA_PAR_POINT_RECOMPENSE)}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="card p-5">
+            <h2 className="font-display text-xl">Le monde</h2>
+            <p className="text-sm mt-1">{d.world.headline}</p>
+            <p className="text-xs text-slate mt-2">Secteur porteur : <b className="text-ink">{d.world.secteurFort}</b></p>
+          </div>
+
+          <div className="card p-5">
+            <h2 className="font-display text-xl">Chronique</h2>
+            <ul className="mt-3 space-y-3">
+              {d.journal.slice(0, 5).map((j) => (
+                <li key={j.id} className="border-l-2 border-line pl-3">
+                  <p className="text-sm font-semibold">{j.title}</p>
+                  <p className="text-xs text-slate mt-0.5">{j.body}</p>
+                </li>
+              ))}
+              {!d.journal.length && <li className="text-sm text-slate">Les grands moments de ta génération s&apos;écriront ici.</li>}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- sous-composants */
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-white/55">{label}</dt>
+      <dd className="font-display text-2xl tabular-nums whitespace-nowrap">{value}</dd>
+    </div>
+  );
+}
+
+function Groupe({ titre, aide, eleves, s, selection, onSelect }: {
+  titre: string; aide: string; eleves: Eleve[]; s: Session; selection?: string; onSelect: (m: string) => void;
+}) {
+  const observes = s.jeu?.observes ?? [];
+  const proteges = s.directeur?.protectedStudents ?? [];
+  return (
+    <div>
+      <p className="text-sm font-semibold">{titre}</p>
+      <p className="text-xs text-slate">{aide}</p>
+      <ul className="mt-2 space-y-1.5">
+        {eleves.map((e) => (
+          <li key={e.matricule}>
+            <button onClick={() => onSelect(e.matricule)} className={`pick ${selection === e.matricule ? "is-active" : ""}`}>
+              <span className="truncate">
+                {proteges.includes(e.matricule) && <span className="text-brass" aria-label="protégé">★ </span>}
+                {e.prenom} {e.nom}
+                {observes.includes(e.matricule) && <span className="text-slate" title="Observé"> · 👁</span>}
+              </span>
+              <span className="tabular-nums font-semibold">{n1(moyenne(e))}</span>
+            </button>
+          </li>
+        ))}
+        {!eleves.length && <li className="text-xs text-slate py-2">Personne pour l&apos;instant.</li>}
+      </ul>
+    </div>
+  );
+}
+
+function Jauge({ label, value, cache }: { label: string; value: number; cache: boolean }) {
+  return (
+    <div>
+      <div className="flex justify-between text-xs">
+        <span className="text-slate">{label}</span>
+        <span className="tabular-nums font-semibold">{cache ? "?" : Math.round(value)}</span>
+      </div>
+      <div className={`bar mt-1 ${cache ? "is-hidden" : ""}`}><div style={{ width: cache ? "0%" : `${Math.min(100, value)}%` }} /></div>
+    </div>
+  );
+}
+
+function FicheEleve({ s, eleve, onProteger }: { s: Session; eleve: Eleve; onProteger: () => void }) {
+  const d = s.directeur!;
+  const p = d.psychologie[eleve.matricule];
+  const observe = s.jeu?.observes?.includes(eleve.matricule) ?? false;
+  const protege = d.protectedStudents.includes(eleve.matricule);
+  const classe = s.classes.find((c) => c.id === eleve.classeId);
+  const matieres = matieresDuNiveau(eleve.niveau);
+  return (
+    <article className="student-card self-start">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-slate">Matricule {eleve.matricule}</p>
+          <h3 className="font-display text-2xl leading-tight">{eleve.prenom} {eleve.nom}</h3>
+          <p className="text-sm text-slate">{NOM_NIVEAU[eleve.niveau] ?? eleve.niveau}{classe ? `, ${classe.nom}` : ""}</p>
+        </div>
+        <div className="text-right shrink-0">
+          <p className="font-display text-4xl tabular-nums leading-none">{n1(moyenne(eleve))}</p>
+          <p className="text-xs text-slate">{eleve.moyennes.length ? "moyenne /20" : "niveau estimé /20"}</p>
+        </div>
+      </header>
+
+      <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-2">
+        {matieres.map((m) => (
+          <div key={m.key} className="flex justify-between text-sm border-b border-dashed border-line py-1">
+            <span className="text-slate">{m.nom}</span>
+            <span className="tabular-nums font-semibold">{n1(eleve.competences[m.key] ?? 0)}</span>
+          </div>
+        ))}
+        <div className="flex justify-between text-sm border-b border-dashed border-line py-1">
+          <span className="text-slate">Assiduité</span>
+          <span className="tabular-nums font-semibold">{Math.round(eleve.assiduite)} %</span>
+        </div>
+      </div>
+
+      <div className={`mt-5 hidden-traits ${observe ? "" : "is-sealed"}`}>
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-sm font-semibold">Ce que les notes ne disent pas</p>
+          {!observe && <p className="text-xs text-slate">Observe l&apos;élève pour révéler</p>}
+        </div>
+        {observe ? (
+          <p className="text-sm mt-1">{qualifierPotentiel(eleve)}. {qualifierVolatilite(eleve)}.</p>
+        ) : (
+          <p className="text-sm mt-1 text-slate">Potentiel : ???</p>
+        )}
+        {p && (
+          <div className="grid grid-cols-2 gap-x-5 gap-y-3 mt-3">
+            <Jauge label="Résilience" value={p.resilience} cache={!observe} />
+            <Jauge label="Gestion du stress" value={p.gestionStress} cache={!observe} />
+            <Jauge label="Leadership" value={p.leadership} cache={!observe} />
+            <Jauge label="Créativité" value={p.creativite} cache={!observe} />
+          </div>
+        )}
+      </div>
+
+      <button onClick={onProteger} className={`mt-5 w-full ${protege ? "btn-ghost" : "btn-brass"}`}
+        disabled={!protege && d.protectedStudents.length >= 10}>
+        {protege ? "Retirer de mes protégés" : d.protectedStudents.length >= 10 ? "Tu as déjà 10 protégés" : "★ Protéger cet élève"}
+      </button>
+    </article>
+  );
+}
+
+function Resultat({ r, s, onClose }: { r: ResultatAction & { cible: string; action: GameActionId }; s: Session; onClose: () => void }) {
+  const e = s.eleves[r.cible];
+  const echec = r.reussite === false;
+  return (
+    <div className={`card p-4 ${!r.ok ? "border-line" : echec ? "border-redpen" : "border-forest"}`} role="status">
+      <div className="flex justify-between gap-3">
+        <p className="text-sm">
+          <b>{!r.ok ? "Impossible" : echec ? "Raté" : "Fait"}</b>
+          {r.ok && e ? ` — ${e.prenom} ${e.nom}` : ""}
+          {r.ok && r.points ? <span className="text-slate"> (+{r.points} pts)</span> : null}
+        </p>
+        <button onClick={onClose} className="text-slate px-1" aria-label="Fermer">×</button>
+      </div>
+      <p className="text-sm text-slate mt-1">{r.message}</p>
+      {!!r.changements?.length && (
+        <ul className="mt-3 grid sm:grid-cols-2 gap-x-5 gap-y-1">
+          {r.changements.map((c, i) => {
+            const hausse = c.apres >= c.avant;
+            return (
+              <li key={i} className="flex justify-between text-sm tabular-nums">
+                <span className="text-slate">{c.label}</span>
+                <span>
+                  {c.avant.toLocaleString("fr-FR")} → <b className={hausse ? "text-forest" : "text-redpen"}>{c.apres.toLocaleString("fr-FR")}</b>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }

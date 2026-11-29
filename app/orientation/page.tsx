@@ -65,7 +65,7 @@ export default function OrientationPage() {
           <h2 className="font-display text-lg text-ink mb-3">
             Recommandations universitaires — Terminale
           </h2>
-          <div className="border border-line bg-white/60 divide-y divide-line">
+          <div className="border border-line bg-white rounded-xl rounded-2xl divide-y divide-line">
             {enTerminale.slice(0, 15).map((e) => {
               const rngApercu = mulberry32(e.matricule.split("").reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
               const { niveau: destination, filieresConseillees, excellence } = orienterPostBac(e, rngApercu);
@@ -73,7 +73,7 @@ export default function OrientationPage() {
               return (
                 <div key={e.matricule} className="px-4 py-3 flex items-start justify-between gap-4 flex-wrap">
                   <div>
-                    <Link href={`/eleves/${e.matricule}`} className="text-sm font-medium text-ink hover:text-gold">
+                    <Link href={`/eleves/${e.matricule}`} className="text-sm font-medium text-ink hover:text-brass-ink">
                       {e.matricule} — {e.nom} {e.prenom}
                     </Link>
                     <div className="text-xs text-slate mt-1">
@@ -95,7 +95,7 @@ export default function OrientationPage() {
 
       <div>
         <h2 className="font-display text-lg text-ink mb-3">Dernières décisions d&apos;orientation</h2>
-        <div className="border border-line bg-white/60 divide-y divide-line">
+        <div className="border border-line bg-white rounded-xl rounded-2xl divide-y divide-line">
           {recentesOrientations.length === 0 ? (
             <p className="text-sm text-slate p-4">
               Aucune orientation encore calculée — avancez la timeline jusqu&apos;à l&apos;étape
@@ -106,7 +106,7 @@ export default function OrientationPage() {
               <div key={i} className="px-4 py-3">
                 <Link
                   href={`/eleves/${o.eleve.matricule}`}
-                  className="text-sm text-ink hover:text-gold"
+                  className="text-sm text-ink hover:text-brass-ink"
                 >
                   {o.eleve.matricule} — {o.eleve.nom} {o.eleve.prenom}
                 </Link>

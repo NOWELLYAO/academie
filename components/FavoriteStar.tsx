@@ -22,7 +22,7 @@ export default function FavoriteStar({
       }}
       title={estFavori ? "Retirer des favoris" : "Ajouter aux favoris"}
       className={`${size} leading-none ${
-        estFavori ? "text-gold" : "text-line hover:text-gold"
+        estFavori ? "text-brass-ink" : "text-line hover:text-brass-ink"
       } transition-colors`}
     >
       {estFavori ? "★" : "☆"}

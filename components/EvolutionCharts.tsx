@@ -60,7 +60,7 @@ export default function EvolutionCharts({ eleve }: { eleve: Eleve }) {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 mb-3">
-        <div className="flex border border-line bg-white/60 text-xs">
+        <div className="flex border border-line bg-white rounded-xl rounded-2xl text-xs">
           <button
             onClick={() => setVue("generale")}
             className={`px-3 py-1.5 ${vue === "generale" ? "bg-ink text-paper" : "text-slate hover:bg-paper-dim"}`}
@@ -85,7 +85,7 @@ export default function EvolutionCharts({ eleve }: { eleve: Eleve }) {
           <select
             value={matiereChoisie}
             onChange={(e) => setMatiereChoisie(e.target.value as SubjectKey)}
-            className="border border-line bg-white px-2 py-1.5 text-xs"
+            className="border border-line bg-white rounded-xl px-2 py-1.5 text-xs"
           >
             {matieresDisponibles.map((m) => (
               <option key={m.key} value={m.key}>
@@ -101,7 +101,7 @@ export default function EvolutionCharts({ eleve }: { eleve: Eleve }) {
           Pas encore assez de données — avancez la timeline pour suivre l&apos;évolution.
         </p>
       ) : (
-        <div className="border border-line bg-white/60 p-4 h-56">
+        <div className="border border-line bg-white rounded-xl rounded-2xl p-4 h-56">
           <ResponsiveContainer width="100%" height="100%">
             {vue === "rang" ? (
               <LineChart data={dataRang}>

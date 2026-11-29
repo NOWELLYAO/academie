@@ -61,7 +61,7 @@ export default function Avatar({
       {estFavori && (
         <span
           style={{ fontSize: Math.max(9, size * 0.32) }}
-          className="absolute -top-1 -right-1 leading-none text-gold bg-paper rounded-full"
+          className="absolute -top-1 -right-1 leading-none text-brass-ink bg-paper rounded-full"
         >
           ★
         </span>

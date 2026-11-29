@@ -21,7 +21,7 @@ export default function StudentTable({ eleves }: { eleves: Eleve[] }) {
   });
 
   return (
-    <div className="border border-line bg-white/60 overflow-x-auto scrollbar-thin">
+    <div className="border border-line bg-white rounded-xl rounded-2xl overflow-x-auto scrollbar-thin">
       <table className="ledger-table">
         <thead>
           <tr>
@@ -52,12 +52,12 @@ export default function StudentTable({ eleves }: { eleves: Eleve[] }) {
                   </Link>
                 </td>
                 <td className="font-medium">
-                  <Link href={`/eleves/${e.matricule}`} className="hover:text-gold">
+                  <Link href={`/eleves/${e.matricule}`} className="hover:text-brass-ink">
                     {e.matricule}
                   </Link>
                 </td>
                 <td>
-                  <Link href={`/eleves/${e.matricule}`} className="hover:text-gold">
+                  <Link href={`/eleves/${e.matricule}`} className="hover:text-brass-ink">
                     {e.nom} {e.prenom}
                   </Link>
                 </td>

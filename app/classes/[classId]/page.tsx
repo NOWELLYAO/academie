@@ -63,7 +63,7 @@ export default function ClasseDetailPage({
         </div>
         <div>
           <h2 className="font-display text-lg text-ink mb-3">📣 Faits marquants</h2>
-          <div className="border border-line bg-white/60 px-4 py-2">
+          <div className="border border-line bg-white rounded-xl rounded-2xl px-4 py-2">
             <EventFeed eleves={eleves} limite={10} />
           </div>
         </div>

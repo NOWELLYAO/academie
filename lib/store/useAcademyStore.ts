@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { idbStorage } from "./storage";
 import { EvaluationDef, Session, SubjectKey } from "../models/types";
 import { genererSession } from "../engines/generation";
 import {
@@ -25,13 +27,34 @@ import { appliquerDecision, assurerDirector, actualiserMissions, actualiserStory
 import { simulerDestineesAnnee } from "../engines/deepSimulation";
 import { simulerLegacyAnnee, preparerGenerationSuivante } from "../engines/legacy";
 import { simulerCivilisationAnnee, simulerCivilisationNAnnees } from "../engines/civilisation";
-import { assurerJeu, executerAction, nouvelleEtapeJeu } from "../engines/gameplay";
+import { actualiserObjectifs, assurerJeu, executerAction, moyenne, nouvelleEtapeJeu, ResultatAction, titreObjectif } from "../engines/gameplay";
 import { GameActionId } from "../models/types";
+
+/** Récapitulatif affiché après « Terminer le tour ». */
+export interface RecapTour {
+  etapeAvant: string;
+  etapeApres: string;
+  anneeAvant: string;
+  anneeApres: string;
+  resume: string;
+  eleves: { matricule: string; nom: string; avant: number; apres: number; raison: string }[];
+  objectifs: string[];
+  chapitreAvant: number;
+  chapitreApres: number;
+  budgetAvant: number;
+  budgetApres: number;
+  reputationAvant: number;
+  reputationApres: number;
+  evenement?: string;
+  monde?: string;
+}
 
 interface AcademyState {
   session: Session | null;
   sessionsHistorique: { id: string; nom: string; dateCreation: string }[];
   dernierResume: string | null;
+  dernierRecap: RecapTour | null;
+  fermerRecap: () => void;
   nouvelleSession: (nom: string, mode?: "libre" | "histoire" | "ironman") => void;
   avancerEtape: () => void;
   reinitialiser: () => void;
@@ -63,7 +86,7 @@ interface AcademyState {
   preparerGenerationSuivante: () => number;
   simulerCivilisation: () => void;
   simulerCivilisationNAnnees: (n: number) => number;
-  executerActionJeu: (action: GameActionId, matricule?: string) => { ok: boolean; message: string };
+  executerActionJeu: (action: GameActionId, matricule?: string) => ResultatAction;
   initialiserJeu: () => void;
 }
 
@@ -126,6 +149,8 @@ export const useAcademyStore = create<AcademyState>()(
       session: null,
       sessionsHistorique: [],
       dernierResume: null,
+      dernierRecap: null,
+      fermerRecap: () => set({ dernierRecap: null }),
 
       nouvelleSession: (nom: string, mode = "libre") => {
         const seed = newSeed();
@@ -136,6 +161,7 @@ export const useAcademyStore = create<AcademyState>()(
         set((state) => ({
           session,
           dernierResume: null,
+          dernierRecap: null,
           sessionsHistorique: [
             { id: session.id, nom: session.nomSession, dateCreation: session.dateCreation },
             ...state.sessionsHistorique,
@@ -153,7 +179,8 @@ export const useAcademyStore = create<AcademyState>()(
         etapeSuivante(clone);
         assurerDirector(clone);
         assurerJeu(clone);
-        if (clone.anneeCourante.etapeCourante === "T1" && clone.anneeCourante.libelle !== anneeAvant) {
+        const nouvelleAnnee = clone.anneeCourante.libelle !== anneeAvant;
+        if (nouvelleAnnee) {
           faireAvancerMonde(clone);
           simulerDestineesAnnee(clone);
           simulerLegacyAnnee(clone);
@@ -162,10 +189,42 @@ export const useAcademyStore = create<AcademyState>()(
         actualiserMissions(clone);
         actualiserStory(clone);
         if (clone.anneeCourante.etapeCourante !== etapeAvant) nouvelleEtapeJeu(clone);
-        if (clone.anneeCourante.etapeCourante === "orientation" || clone.anneeCourante.etapeCourante === "T1") genererEvenementNarratif(clone);
+        const dejaAtteints = new Set(session.jeu?.completedObjectives ?? []);
+        const objectifsAtteints = (clone.jeu?.completedObjectives ?? []).filter((id) => !dejaAtteints.has(id)).map(titreObjectif);
+        const evenementAvant = clone.directeur?.pendingEvent;
+        genererEvenementNarratif(clone);
+        const evenementApres = clone.directeur?.pendingEvent;
         clone.bilan = calculerBilan(clone);
         const resume = construireResumeEtape(etapeAvant, anneeAvant, session, clone);
-        set({ session: clone, dernierResume: resume });
+
+        // Élèves à suivre dans le récap : ceux ciblés pendant le tour + les protégés.
+        const raisons = new Map<string, string>();
+        (session.jeu?.actionLog ?? [])
+          .filter((x) => x.annee === anneeAvant && x.etape === etapeAvant && x.cible)
+          .forEach((x) => raisons.set(x.cible!, raisons.has(x.cible!) ? raisons.get(x.cible!)! : x.titre));
+        (session.directeur?.protectedStudents ?? []).forEach((m) => { if (!raisons.has(m)) raisons.set(m, "Protégé"); });
+        const eleves = [...raisons.entries()]
+          .map(([m, raison]) => {
+            const a = session.eleves[m];
+            const b = clone.eleves[m];
+            if (!a || !b) return null;
+            return { matricule: m, nom: `${b.prenom} ${b.nom}`, avant: moyenne(a), apres: moyenne(b), raison };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+          .slice(0, 12);
+
+        const recap: RecapTour = {
+          etapeAvant, etapeApres: clone.anneeCourante.etapeCourante,
+          anneeAvant, anneeApres: clone.anneeCourante.libelle,
+          resume, eleves,
+          objectifs: objectifsAtteints,
+          chapitreAvant: session.jeu?.chapter ?? 1, chapitreApres: clone.jeu?.chapter ?? 1,
+          budgetAvant: session.directeur?.budget ?? 0, budgetApres: clone.directeur?.budget ?? 0,
+          reputationAvant: session.directeur?.reputAcademie ?? 0, reputationApres: clone.directeur?.reputAcademie ?? 0,
+          evenement: evenementApres && !evenementApres.resolved && evenementApres !== evenementAvant ? evenementApres.title : undefined,
+          monde: nouvelleAnnee ? clone.directeur?.world.headline : undefined,
+        };
+        set({ session: clone, dernierResume: resume, dernierRecap: recap });
       },
 
       reinitialiser: () => {
@@ -339,6 +398,7 @@ export const useAcademyStore = create<AcademyState>()(
         const result = appliquerDecision(clone, id);
         actualiserMissions(clone);
         actualiserStory(clone);
+        actualiserObjectifs(clone);
         set({ session: clone });
         return result.applied;
       },
@@ -362,6 +422,7 @@ export const useAcademyStore = create<AcademyState>()(
         const ok = resoudreEvenement(clone, choice);
         actualiserMissions(clone);
         actualiserStory(clone);
+        actualiserObjectifs(clone);
         set({ session: clone }); return ok;
       },
 
@@ -371,6 +432,7 @@ export const useAcademyStore = create<AcademyState>()(
         const ok = protegerEleve(clone, matricule);
         actualiserMissions(clone);
         actualiserStory(clone);
+        actualiserObjectifs(clone);
         set({ session: clone }); return ok;
       },
 
@@ -388,7 +450,7 @@ export const useAcademyStore = create<AcademyState>()(
         const clone: Session = JSON.parse(JSON.stringify(session));
         const result = executerAction(clone, action, matricule);
         if (result.ok) { actualiserMissions(clone); actualiserStory(clone); }
-        set({ session: clone });
+        set({ session: result.ok ? clone : session });
         return result;
       },
 
@@ -428,6 +490,22 @@ export const useAcademyStore = create<AcademyState>()(
     }),
     {
       name: "academie-session-storage",
+      storage: idbStorage<Pick<AcademyState, "session" | "sessionsHistorique" | "dernierResume">>(),
+      partialize: (state) => ({
+        session: state.session,
+        sessionsHistorique: state.sessionsHistorique,
+        dernierResume: state.dernierResume,
+      }),
     }
   )
 );
+
+/** Vrai une fois la sauvegarde rechargée depuis IndexedDB. */
+export function useSauvegardeChargee(): boolean {
+  const [ok, setOk] = useState(() => useAcademyStore.persist.hasHydrated());
+  useEffect(() => {
+    if (useAcademyStore.persist.hasHydrated()) return;
+    return useAcademyStore.persist.onFinishHydration(() => setOk(true));
+  }, []);
+  return ok;
+}

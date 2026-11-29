@@ -51,11 +51,11 @@ export default function FicheDetailleeParNiveau({
   return (
     <div>
       <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <label className="text-xs uppercase tracking-wide text-slate">Niveau / année</label>
+        <label className="text-xs text-slate">Niveau / année</label>
         <select
           value={anneeChoisie}
           onChange={(e) => setAnneeChoisie(e.target.value)}
-          className="border border-line bg-white px-3 py-2 text-sm"
+          className="border border-line bg-white rounded-xl px-3 py-2 text-sm"
         >
           {options.map((o) => (
             <option key={o.annee} value={o.annee}>
@@ -74,7 +74,7 @@ export default function FicheDetailleeParNiveau({
       {!fiche ? (
         <p className="text-sm text-slate">Aucune donnée pour cette année.</p>
       ) : (
-        <div className="border border-line bg-white/60 overflow-x-auto scrollbar-thin">
+        <div className="border border-line bg-white rounded-xl rounded-2xl overflow-x-auto scrollbar-thin">
           <table className="ledger-table">
             <thead>
               <tr>
