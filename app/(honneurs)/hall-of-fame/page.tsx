@@ -61,7 +61,7 @@ export default function HallOfFamePage() {
   function destinationFinale(matricule: string): string {
     const e = eleves.find((el) => el.matricule === matricule);
     if (!e) return "";
-    if (e.statut === "recale") return "Recalé(e)";
+    if (e.statut === "recale") return "Renvoyé(e)";
     if (e.statut === "diplome" || e.statut === "retraite") {
       const filiere = e.specialiteIngenieur || e.filiereDUT || e.filiereUniversitaire;
       const base = `${NOM_NIVEAU[e.niveau]}${filiere ? ` — ${filiere}` : ""}`;
@@ -78,7 +78,7 @@ export default function HallOfFamePage() {
         description={
           enCoursDeScolarite
             ? "Le meilleur de la génération, dans l'ensemble et dans chaque grand domaine de talent — classement basé sur la moyenne de tout le parcours effectué jusqu'ici."
-            : "Récapitulatif complet du parcours scolaire, tous statuts confondus (diplômés, recalés, retraités) — chaque élève est noté sur la moyenne de l'intégralité de son cursus, de la 3e jusqu'à son dernier diplôme."
+            : "Récapitulatif complet du parcours scolaire, tous statuts confondus (diplômés, renvoyés) — chaque élève est noté sur la moyenne de l'intégralité de son cursus, de la 3e jusqu'à son dernier diplôme."
         }
       />
 
@@ -88,7 +88,7 @@ export default function HallOfFamePage() {
             <StatCard label="Diplômés" value={bilan.diplomes} accent="forest" />
             <StatCard label="En poursuite post-bac" value={bilan.enPostBac} accent="gold" />
             <StatCard label="Admission d'excellence" value={bilan.admisPolytechnique} accent="gold" />
-            <StatCard label="Recalés" value={bilan.recales} accent="burgundy" />
+            <StatCard label="Renvoyés" value={bilan.recales} accent="burgundy" />
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             <StatCard label="École d'ingénieurs" value={bilan.ecolesIngenieurs} accent="gold" />

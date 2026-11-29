@@ -6,7 +6,6 @@ import { useAcademyStore } from "@/lib/store/useAcademyStore";
 import PageHeader from "@/components/PageHeader";
 import RangBadge from "@/components/RangBadge";
 import { classerClasse } from "@/lib/engines/ranking";
-import { estObserve } from "@/lib/engines/gameplay";
 import { qualifierPotentiel } from "@/lib/engines/potential";
 import { genererAppreciationCourte } from "@/lib/engines/narrative";
 import { NOM_NIVEAU } from "@/lib/data/subjects";
@@ -183,7 +182,7 @@ export default function ElevesASuivrePage() {
               </div>
               <div className="text-xs text-slate mb-2">{nomsClasses[e.classeId] ?? e.classeId}</div>
               <span className="text-[11px] border border-gold text-ink px-2 py-0.5 bg-gold-soft/40 inline-block">
-                {estObserve(session, e.matricule) ? qualifierPotentiel(e) : "Potentiel : à observer"}
+                {qualifierPotentiel(e)}
               </span>
               {dernierEvenement && (
                 <p className="text-xs text-slate mt-2 leading-snug">{dernierEvenement.description}</p>

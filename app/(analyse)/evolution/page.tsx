@@ -57,7 +57,7 @@ export default function EvolutionPage() {
         />
         <p className="text-sm text-slate">
           Aucune année complète pour l&apos;instant. Avancez la timeline depuis le{" "}
-          <Link href="/jeu" className="text-ink border-b border-gold">
+          <Link href="/dashboard" className="text-ink border-b border-gold">
             tableau de bord
           </Link>{" "}
           jusqu&apos;à l&apos;étape « Orientation » pour voir apparaître le premier point de suivi.
@@ -91,8 +91,7 @@ export default function EvolutionPage() {
 
   const dataAccidents = historique.map((h) => ({
     annee: h.annee,
-    Redoublements: h.redoublements,
-    Recalés: h.recales,
+    Renvoyés: h.recales,
   }));
 
   const dernier = historique[historique.length - 1];
@@ -183,7 +182,7 @@ export default function EvolutionPage() {
         </div>
 
         <div>
-          <h2 className="font-display text-lg text-ink mb-3">Redoublements & recalages</h2>
+          <h2 className="font-display text-lg text-ink mb-3">Renvois par année</h2>
           <div className="border border-line bg-white rounded-xl rounded-2xl p-4 h-60">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={dataAccidents}>
@@ -192,8 +191,7 @@ export default function EvolutionPage() {
                 <YAxis tick={{ fontSize: 11, fill: "#55607A" }} width={32} />
                 <Tooltip />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Line type="monotone" dataKey="Redoublements" stroke="#7A2E3B" strokeWidth={2} dot={{ r: 3 }} />
-                <Line type="monotone" dataKey="Recalés" stroke="#A23B2E" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="Renvoyés" stroke="#A23B2E" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -208,8 +206,7 @@ export default function EvolutionPage() {
               <th>Année</th>
               <th>Moyenne</th>
               <th>Réussite</th>
-              <th>Redoublements</th>
-              <th>Recalés</th>
+              <th>Renvoyés</th>
               <th>École ing.</th>
               <th>Prépa sci.</th>
               <th>Prépa litt.</th>
@@ -223,7 +220,6 @@ export default function EvolutionPage() {
                 <td className="font-medium">{h.annee}</td>
                 <td>{h.moyenneGenerale.toFixed(2)}</td>
                 <td>{h.tauxReussite}%</td>
-                <td className="text-burgundy">{h.redoublements}</td>
                 <td className="text-burgundy">{h.recales}</td>
                 <td className="text-forest">{h.ecolesIngenieurs}</td>
                 <td>{h.prepaScientifique}</td>

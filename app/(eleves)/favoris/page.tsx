@@ -15,7 +15,6 @@ import FavoriteStar from "@/components/FavoriteStar";
 import Avatar from "@/components/Avatar";
 import { NOM_NIVEAU } from "@/lib/data/subjects";
 import { genererAppreciationCourte } from "@/lib/engines/narrative";
-import { estObserve } from "@/lib/engines/gameplay";
 import { qualifierPotentiel } from "@/lib/engines/potential";
 
 export default function FavorisPage() {
@@ -111,7 +110,7 @@ export default function FavorisPage() {
                     </span>
                   )}
                   <span className="text-[11px] border border-gold text-ink px-2 py-0.5 bg-gold-soft/40 ml-auto">
-                    {estObserve(session, e.matricule) ? qualifierPotentiel(e) : "Potentiel : à observer"}
+                    {qualifierPotentiel(e)}
                   </span>
                 </div>
 

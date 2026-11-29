@@ -15,7 +15,6 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
   const s = useAcademyStore((x) => x.session);
   const active = rubriqueActive(path);
-  const actions = s?.jeu?.actionPoints ?? 0;
 
   return (
     <>
@@ -45,9 +44,6 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
                       )}>
                       <span aria-hidden className="w-5 text-center">{r.icon}</span>
                       <span className="flex-1">{r.label}</span>
-                      {r.id === "jeu" && s && actions > 0 && (
-                        <span className="text-xs rounded-full bg-[var(--gold-2)] text-[var(--ink)] px-2 font-semibold" title="Actions restantes">{actions}</span>
-                      )}
                     </Link>
                   </li>
                 );
@@ -80,7 +76,7 @@ export default function Sidebar() {
     <>
       <header className="md:hidden sticky top-0 z-30 safe-top bg-[var(--ink)] text-white">
         <div className="h-14 px-4 flex items-center justify-between">
-          <Link href="/jeu" className="font-display text-lg">Académie</Link>
+          <Link href="/dashboard" className="font-display text-lg">Académie</Link>
           <button onClick={() => setOpen(true)} className="w-10 h-10 rounded-xl bg-white/10" aria-label="Ouvrir le menu">☰</button>
         </div>
       </header>

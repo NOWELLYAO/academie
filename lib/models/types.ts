@@ -124,6 +124,10 @@ export interface MoyenneTrimestre {
   examenTraite?: boolean;
   pointsExamen?: number;
   pointsExamenMax?: number;
+  /** Moyenne de l'année (3 trimestres pondérés), calculée en fin d'année. */
+  moyenneAnnuelle?: number;
+  /** Moyenne obtenue à l'examen (BEPC, Bac, concours de prépa…), sur 20. */
+  noteExamen?: number;
 }
 
 export interface EvenementScolaire {

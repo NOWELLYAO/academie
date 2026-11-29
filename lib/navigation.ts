@@ -12,7 +12,7 @@ export interface Rubrique {
 }
 
 export const RUBRIQUES: Rubrique[] = [
-  { id: "jeu", label: "Tour de jeu", icon: "🎮", href: "/jeu", section: "jouer" },
+  { id: "dashboard", label: "Tableau de bord", icon: "🏠", href: "/dashboard", section: "jouer" },
   { id: "eleves", label: "Élèves", icon: "👥", href: "/eleves", section: "jouer", onglets: [
     { href: "/eleves", label: "Tous les élèves" },
     { href: "/favoris", label: "Favoris" },
@@ -54,7 +54,7 @@ export const RUBRIQUES: Rubrique[] = [
 ];
 
 export const SECTIONS: { id: Rubrique["section"]; label: string }[] = [
-  { id: "jouer", label: "Jouer" },
+  { id: "jouer", label: "Promotion" },
   { id: "academie", label: "Vie scolaire" },
   { id: "comprendre", label: "Comprendre" },
   { id: "avenir", label: "Après l'Académie" },

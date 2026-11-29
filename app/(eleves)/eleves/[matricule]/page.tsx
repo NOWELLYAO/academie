@@ -8,7 +8,6 @@ import CompetenceBars from "@/components/CompetenceBars";
 import ParcoursCarte from "@/components/ParcoursCarte";
 import EvolutionCharts from "@/components/EvolutionCharts";
 import { NOM_NIVEAU } from "@/lib/data/subjects";
-import { estObserve } from "@/lib/engines/gameplay";
 import { qualifierPotentiel, qualifierVolatilite } from "@/lib/engines/potential";
 import { genererAppreciation } from "@/lib/engines/narrative";
 import { calculerBadges } from "@/lib/engines/badges";
@@ -95,12 +94,11 @@ export default function ElevePage({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <Link href={`/jeu?eleve=${eleve.matricule}`} className="btn-primary py-1.5 text-xs">Agir sur cet élève</Link>
         <span className="text-xs border border-gold text-ink px-2.5 py-1 bg-gold-soft/40">
-          {estObserve(session, eleve.matricule) ? qualifierPotentiel(eleve) : "Potentiel : à observer"}
+          {qualifierPotentiel(eleve)}
         </span>
         <span className="text-xs border border-line text-slate px-2.5 py-1">
-          {estObserve(session, eleve.matricule) ? qualifierVolatilite(eleve) : "Trajectoire : à observer"}
+          {qualifierVolatilite(eleve)}
         </span>
         {eleve.admissiblePolytechnique && (
           <span className="text-xs border border-forest text-forest px-2.5 py-1 bg-forest-soft/50">

@@ -112,11 +112,19 @@ La V8 ajoute une couche de simulation longue durée :
 
 Refonte gameplay : centre de jeu, actions à points d'action, objectifs par chapitres, score/combo, conséquences visibles, ciblage d'élèves, bourses de rupture, coaching, défis, projets et concours stratégiques. Le système reste compatible avec les moteurs V8/V9 et initialise automatiquement le nouvel état de jeu pour les anciennes sauvegardes.
 
-## V11 — Refonte du jeu
+## V11 — Version simplifiée
 
-- **Un seul écran de jeu** (`/jeu`) remplace Command Center, Jouer, Missions & décisions et Direction. Chaque tour : résoudre l'événement, choisir un élève, dépenser ses actions, investir (une fois par an), puis « Terminer le tour » et lire le récapitulatif.
-- **Des actions qui changent vraiment les notes** : elles agissent sur les compétences par matière et la stabilité (`lib/engines/leviers.ts`), et non plus sur l'indicateur `progression`, recalculé par la simulation.
-- **Observer** révèle le potentiel caché (masqué partout ailleurs tant que l'élève n'a pas été observé) ; **Défi** peut échouer.
-- **Un seul fil d'objectifs** : les 12 chapitres. Les actions se débloquent au fil des chapitres.
-- **Menu simplifié** : les pages proches sont regroupées par onglets via des groupes de routes (`app/(analyse)`, `app/(monde)`…). Les adresses n'ont pas changé ; le plan du site est dans `lib/navigation.ts`.
-- **Sauvegarde dans IndexedDB** : la partie dépassait la limite du localStorage dès le premier trimestre et n'était plus sauvegardée. Les anciennes sauvegardes sont reprises automatiquement.
+L'app redevient un simulateur sobre : on lance une promotion de 600 élèves en 3e et on avance étape par étape depuis le **Tableau de bord**.
+
+**Règles**
+- Pas de redoublement.
+- Moyenne de l'année < 10 → renvoi définitif, au collège, au lycée comme après le Bac.
+- Examen raté (BEPC, Bac, examens du supérieur, < 10/20) → renvoi définitif.
+- Le suivi d'un élève s'arrête à son premier emploi. La partie se termine quand chaque élève travaille ou a été renvoyé (environ 11 années scolaires).
+
+La règle est dans `decisionProgression` (`lib/engines/orientation.ts`).
+
+**Autres changements**
+- Couche « jeu » retirée (actions, chapitres, événements, investissements).
+- Menu regroupé par onglets (`lib/navigation.ts`), adresses inchangées.
+- Sauvegarde dans IndexedDB : la partie dépassait la limite du localStorage dès le premier trimestre. Les anciennes sauvegardes sont reprises automatiquement.

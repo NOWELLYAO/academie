@@ -54,7 +54,7 @@ export default function OrientationPage() {
         <StatCard label="Seconde C" value={repartition["2ndeC"] ?? 0} accent="forest" />
         <StatCard label="Seconde A" value={repartition["2ndeA"] ?? 0} accent="burgundy" />
         <StatCard
-          label="Recalés"
+          label="Renvoyés"
           value={eleves.filter((e) => e.statut === "recale").length}
           accent="burgundy"
         />

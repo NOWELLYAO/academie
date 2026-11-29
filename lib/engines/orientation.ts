@@ -70,12 +70,27 @@ export function orienterFinDe3e(eleve: Eleve, annee: string): OrientationEntry {
   };
 }
 
-/** Décision de progression générique (passage / redoublement / recalage). */
-export function decisionProgression(eleve: Eleve, annee: string): "passage" | "avertissement" | "recale" {
-  const moyenne = moyenneEleve(eleve);
-  if (moyenne >= 12) return "passage";
-  if (moyenne >= 9.5) return "avertissement";
-  return "recale";
+/** Moyenne minimale pour continuer : en dessous, l'élève est renvoyé définitivement. */
+export const SEUIL_RENVOI = 10;
+const fr = (n: number) => n.toFixed(2).replace(".", ",");
+
+/**
+ * Règle unique de fin d'année, du collège au post-bac :
+ *  - pas de redoublement ;
+ *  - moyenne de l'année < 10 → renvoyé définitivement ;
+ *  - examen (BEPC, Bac, examens de prépa…) < 10 → renvoyé définitivement ;
+ *  - sinon, passage.
+ */
+export function decisionProgression(eleve: Eleve): { decision: "passage" | "renvoi"; motif: string } {
+  const derniere = eleve.moyennes[eleve.moyennes.length - 1];
+  const annuelle = derniere?.moyenneAnnuelle ?? derniere?.moyenneGenerale ?? 0;
+  if (annuelle < SEUIL_RENVOI) {
+    return { decision: "renvoi", motif: `Renvoyé(e) : moyenne de l'année ${fr(annuelle)}/20, sous la barre des ${SEUIL_RENVOI}.` };
+  }
+  if (derniere?.noteExamen !== undefined && derniere.noteExamen < SEUIL_RENVOI) {
+    return { decision: "renvoi", motif: `Renvoyé(e) : examen échoué (${fr(derniere.noteExamen)}/20) malgré une moyenne de l'année de ${fr(annuelle)}/20.` };
+  }
+  return { decision: "passage", motif: "" };
 }
 
 /** Orientation après la Seconde C : 1ère C (fortement scientifique) ou 1ère D (SVT). */
