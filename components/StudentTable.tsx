@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { Eleve } from "@/lib/models/types";
-import { NOM_NIVEAU, LIBELLE_STATUT } from "@/lib/data/subjects";
+import { LIBELLE_STATUT } from "@/lib/data/subjects";
+import { useAcademyStore } from "@/lib/store/useAcademyStore";
+import { nomClasseEleve } from "@/lib/utils/classe";
 import FavoriteStar from "./FavoriteStar";
 import Avatar from "./Avatar";
 
@@ -14,6 +16,7 @@ function couleurMoyenne(m: number): string {
 }
 
 export default function StudentTable({ eleves }: { eleves: Eleve[] }) {
+  const session = useAcademyStore((s) => s.session);
   const tries = [...eleves].sort((a, b) => {
     const ma = a.moyennes[a.moyennes.length - 1]?.moyenneGenerale ?? 0;
     const mb = b.moyennes[b.moyennes.length - 1]?.moyenneGenerale ?? 0;
@@ -25,12 +28,12 @@ export default function StudentTable({ eleves }: { eleves: Eleve[] }) {
       <table className="ledger-table">
         <thead>
           <tr>
-            <th></th>
-            <th></th>
+            <th title="Favori">★</th>
             <th>Rang</th>
+            <th></th>
             <th>Matricule</th>
             <th>Élève</th>
-            <th>Niveau</th>
+            <th>Classe</th>
             <th>Moyenne</th>
             <th>Progression</th>
             <th>Statut</th>
@@ -61,7 +64,7 @@ export default function StudentTable({ eleves }: { eleves: Eleve[] }) {
                     {e.nom} {e.prenom}
                   </Link>
                 </td>
-                <td className="text-slate">{NOM_NIVEAU[e.niveau]}</td>
+                <td className="text-slate whitespace-nowrap">{session ? nomClasseEleve(session, e) : e.niveau}</td>
                 <td className={couleurMoyenne(derniere?.moyenneGenerale ?? 0)}>
                   {derniere ? derniere.moyenneGenerale.toFixed(2) : "—"}
                 </td>

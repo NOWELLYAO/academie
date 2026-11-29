@@ -4,7 +4,7 @@ import { useAcademyStore } from "@/lib/store/useAcademyStore";
 
 export default function FavoriteStar({
   matricule,
-  size = "text-base",
+  size = "text-lg",
 }: {
   matricule: string;
   size?: string;
@@ -21,8 +21,9 @@ export default function FavoriteStar({
         toggleFavori(matricule);
       }}
       title={estFavori ? "Retirer des favoris" : "Ajouter aux favoris"}
-      className={`${size} leading-none ${
-        estFavori ? "text-brass-ink" : "text-line hover:text-brass-ink"
+      aria-pressed={estFavori}
+      className={`${size} leading-none p-1 -m-1 rounded ${
+        estFavori ? "text-[var(--gold)]" : "text-slate/60 hover:text-[var(--gold)]"
       } transition-colors`}
     >
       {estFavori ? "★" : "☆"}

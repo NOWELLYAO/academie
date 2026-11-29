@@ -4,6 +4,7 @@ import { useAcademyStore } from "@/lib/store/useAcademyStore";
 import type { Eleve } from "@/lib/models/types";
 import { NOM_NIVEAU } from "@/lib/data/subjects";
 import { SEUIL_RENVOI } from "@/lib/engines/orientation";
+import { nomClasseEleve } from "@/lib/utils/classe";
 
 const ETAPES = [
   { id: "T1", nom: "Trimestre 1", bouton: "Simuler le trimestre 1" },
@@ -120,7 +121,7 @@ export default function Dashboard() {
                 {bilan.renvoyes.map((r) => (
                   <li key={r.matricule} className="py-2">
                     <Link href={`/eleves/${r.matricule}`} className="text-sm font-semibold hover:underline">{r.nom}</Link>
-                    <span className="text-sm text-slate">, {nomNiveau(r.niveau)}</span>
+                    <span className="text-sm text-slate">, {s.eleves[r.matricule] ? nomClasseEleve(s, s.eleves[r.matricule]) : nomNiveau(r.niveau)}</span>
                     <p className="text-xs text-redpen">{r.motif.replace(/^Renvoyé\(e\) : /, "")}</p>
                   </li>
                 ))}
@@ -159,7 +160,7 @@ export default function Dashboard() {
                 <ul className="mt-3 divide-y divide-line max-h-80 overflow-y-auto scrollbar-thin">
                   {enDanger.map(({ e, m }) => (
                     <li key={e.matricule} className="py-2 flex justify-between gap-3 text-sm">
-                      <Link href={`/eleves/${e.matricule}`} className="hover:underline">{e.prenom} {e.nom} <span className="text-slate">, {nomNiveau(e.niveau)}</span></Link>
+                      <Link href={`/eleves/${e.matricule}`} className="hover:underline">{e.prenom} {e.nom} <span className="text-slate">, {nomClasseEleve(s, e)}</span></Link>
                       <span className="tabular-nums font-semibold text-redpen">{n1(m)}</span>
                     </li>
                   ))}

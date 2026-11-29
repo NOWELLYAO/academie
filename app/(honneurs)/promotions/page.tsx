@@ -7,6 +7,7 @@ import PageHeader from "@/components/PageHeader";
 import StatCard from "@/components/StatCard";
 import Avatar from "@/components/Avatar";
 import { listerPromos, elevesDeLaPromo, parcoursResume, classesSuivies, listerClassesHistoriques, elevesDeClasseHistorique } from "@/lib/engines/promotions";
+import { nomClasseEleve } from "@/lib/utils/classe";
 import { NOM_NIVEAU } from "@/lib/data/subjects";
 import { formaterFCFA } from "@/lib/engines/finances";
 
@@ -181,7 +182,7 @@ export default function PromotionsPage() {
                     </div>
                   </td>
                   <td className="whitespace-nowrap">
-                    <div className="text-ink">{NOM_NIVEAU[e.niveau]}</div>
+                    <div className="text-ink">{nomClasseEleve(session, e)}</div>
                     {filiere && <div className="text-slate">{filiere}</div>}
                   </td>
                   <td className="min-w-[280px]">

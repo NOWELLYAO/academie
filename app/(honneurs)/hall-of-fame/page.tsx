@@ -9,6 +9,7 @@ import Avatar from "@/components/Avatar";
 import { hallOfFame } from "@/lib/engines/ranking";
 import { Domaine, LIBELLE_DOMAINE, scoreDuDomaine } from "@/lib/engines/domaines";
 import { calculerBadges } from "@/lib/engines/badges";
+import { nomClasseEleve } from "@/lib/utils/classe";
 import { NOM_NIVEAU } from "@/lib/data/subjects";
 
 type Onglet = "generation" | Domaine;
@@ -61,13 +62,13 @@ export default function HallOfFamePage() {
   function destinationFinale(matricule: string): string {
     const e = eleves.find((el) => el.matricule === matricule);
     if (!e) return "";
-    if (e.statut === "recale") return "Renvoyé(e)";
+    if (e.statut === "recale") return `Renvoyé(e), ${nomClasseEleve(session!, e)}`;
     if (e.statut === "diplome" || e.statut === "retraite") {
       const filiere = e.specialiteIngenieur || e.filiereDUT || e.filiereUniversitaire;
       const base = `${NOM_NIVEAU[e.niveau]}${filiere ? ` — ${filiere}` : ""}`;
       return e.statut === "retraite" ? `${base} · retraité(e)` : base;
     }
-    return NOM_NIVEAU[e.niveau];
+    return nomClasseEleve(session!, e);
   }
 
   return (

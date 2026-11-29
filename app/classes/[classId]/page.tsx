@@ -1,6 +1,6 @@
 "use client";
 
-import { use } from "react";
+import { use, useState } from "react";
 import Link from "next/link";
 import { useAcademyStore } from "@/lib/store/useAcademyStore";
 import PageHeader from "@/components/PageHeader";
@@ -16,6 +16,7 @@ export default function ClasseDetailPage({
 }) {
   const { classId } = use(params);
   const session = useAcademyStore((s) => s.session);
+  const [favorisSeulement, setFavorisSeulement] = useState(false);
 
   if (!session) return null;
   const classe = session.classes.find((c) => c.id === classId);
@@ -28,6 +29,8 @@ export default function ClasseDetailPage({
   }
 
   const eleves = classe.matricules.map((m) => session.eleves[m]).filter(Boolean);
+  const favoris = eleves.filter((e) => session.favoris?.includes(e.matricule));
+  const affiches = favorisSeulement ? favoris : eleves;
   const moys = eleves
     .map((e) => e.moyennes[e.moyennes.length - 1]?.moyenneGenerale)
     .filter((m): m is number => m !== undefined);
@@ -46,7 +49,7 @@ export default function ClasseDetailPage({
       <PageHeader
         eyebrow={NOM_NIVEAU[classe.niveau]}
         title={classe.nom}
-        description={`${eleves.length} élèves — pour générer les notes de ce niveau, direction "Notes par niveau" dans le menu.`}
+        description={`${eleves.length} élèves. Clique sur l'étoile ☆ d'un élève pour l'ajouter à tes favoris.`}
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -58,8 +61,24 @@ export default function ClasseDetailPage({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-          <h2 className="font-display text-lg text-ink mb-3">Feuille de notes</h2>
-          <StudentTable eleves={eleves} />
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <h2 className="font-display text-lg text-ink">Élèves de la classe</h2>
+            <div className="flex items-center gap-1 rounded-xl border border-line bg-white p-1 text-sm" role="group" aria-label="Filtrer les élèves">
+              <button onClick={() => setFavorisSeulement(false)} aria-pressed={!favorisSeulement}
+                className={`rounded-lg px-3 py-1.5 ${!favorisSeulement ? "bg-ink text-white" : "text-slate"}`}>
+                Tous ({eleves.length})
+              </button>
+              <button onClick={() => setFavorisSeulement(true)} aria-pressed={favorisSeulement}
+                className={`rounded-lg px-3 py-1.5 ${favorisSeulement ? "bg-ink text-white" : "text-slate"}`}>
+                ★ Favoris ({favoris.length})
+              </button>
+            </div>
+          </div>
+          {affiches.length ? (
+            <StudentTable eleves={affiches} />
+          ) : (
+            <p className="text-sm text-slate card p-5">Aucun favori dans cette classe. Clique sur l&apos;étoile ☆ à gauche d&apos;un élève pour l&apos;ajouter.</p>
+          )}
         </div>
         <div>
           <h2 className="font-display text-lg text-ink mb-3">📣 Faits marquants</h2>
