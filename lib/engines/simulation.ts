@@ -1157,15 +1157,7 @@ function recomposerClasses(session: Session): void {
 
   session.classes = nouvellesClasses;
 
-  // Favoris : les 50 meilleurs de la toute première composition post-3e
-  // sont figés définitivement — jamais recalculés ni remplacés ensuite,
-  // quoi qu'il arrive à chacun par la suite.
-  if (session.favoris.length === 0) {
-    session.favoris = Object.values(session.eleves)
-      .sort((a, b) => moyenneCumulee(b) - moyenneCumulee(a))
-      .slice(0, 50)
-      .map((e) => e.matricule);
-  }
+  // Les favoris sont choisis uniquement par le joueur (aucune sélection automatique).
 }
 
 /** Passe à l'année scolaire suivante et réinitialise la timeline. */

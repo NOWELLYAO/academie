@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import {
   LineChart,
@@ -19,6 +20,8 @@ import { qualifierPotentiel } from "@/lib/engines/potential";
 
 export default function FavorisPage() {
   const session = useAcademyStore((s) => s.session);
+  const viderFavoris = useAcademyStore((s) => s.viderFavoris);
+  const [confirmer, setConfirmer] = useState(false);
 
   if (!session) {
     return (
@@ -45,6 +48,22 @@ export default function FavorisPage() {
         title="Mes favoris"
         description="Marquez des élèves comme favoris depuis leur fiche ou n'importe quel tableau (icône ☆) pour suivre leur évolution ici, sans avoir à les rechercher à chaque fois."
       />
+
+      {favoris.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 mb-6">
+          <p className="text-sm text-slate">{favoris.length} favori{favoris.length > 1 ? "s" : ""}</p>
+          {confirmer ? (
+            <>
+              <button onClick={() => { viderFavoris(); setConfirmer(false); }} className="btn-primary py-1.5 text-xs">
+                Oui, retirer les {favoris.length} favoris
+              </button>
+              <button onClick={() => setConfirmer(false)} className="btn-ghost py-1.5 text-xs">Annuler</button>
+            </>
+          ) : (
+            <button onClick={() => setConfirmer(true)} className="btn-ghost py-1.5 text-xs">Retirer tous les favoris</button>
+          )}
+        </div>
+      )}
 
       {favoris.length === 0 ? (
         <div className="border border-line bg-white rounded-xl rounded-2xl p-8 text-center max-w-lg">

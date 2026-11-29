@@ -55,6 +55,7 @@ interface AcademyState {
   enregistrerNote: (evaluationId: string, matricule: string, valeur: number) => void;
   genererNotesAleatoiresEvaluation: (evaluationId: string) => void;
   toggleFavori: (matricule: string) => void;
+  viderFavoris: () => void;
   lancerConcours: (
     nom: string,
     domaine: "scientifique" | "litteraire" | "technologique" | "naturaliste" | "generale",
@@ -243,6 +244,12 @@ export const useAcademyStore = create<AcademyState>()(
         });
 
         set({ session: clone });
+      },
+
+      viderFavoris: () => {
+        const { session } = get();
+        if (!session) return;
+        set({ session: { ...session, favoris: [] } });
       },
 
       toggleFavori: (matricule: string) => {
