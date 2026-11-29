@@ -6,7 +6,7 @@ import { useAcademyStore } from "@/lib/store/useAcademyStore";
 
 const REGLES = [
   { titre: "Une année après l'autre", texte: "Trois trimestres, les examens, puis le passage en classe supérieure. Personne ne redouble." },
-  { titre: "Sous 10, c'est fini", texte: "Une moyenne de l'année sous 10, ou un examen raté, et l'élève est renvoyé pour toujours, même après le Bac." },
+  { titre: "Sous 10, c'est fini", texte: "Une moyenne de l'année sous 10, ou un BEPC ou un Bac raté, et l'élève est renvoyé pour toujours. Après le Bac, la moyenne sous 10 suffit." },
   { titre: "Jusqu'au premier emploi", texte: "Prépa, DUT, université, école d'ingénieurs : on suit chaque élève jusqu'à ce qu'il travaille." },
 ];
 

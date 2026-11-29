@@ -79,7 +79,7 @@ export default function ExamensPage() {
       <PageHeader
         eyebrow="📊 KPIs d'examen"
         title="Examens"
-        description="Résultats et meilleurs élèves au BEPC, au Baccalauréat et aux sessions post-bac, année par année."
+        description="Résultats et meilleurs élèves au BEPC (3e) et au Baccalauréat (Terminale), année par année."
       />
 
       <div className="flex gap-3 mb-8 flex-wrap items-center">

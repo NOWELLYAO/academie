@@ -10,7 +10,7 @@ const ETAPES = [
   { id: "T1", nom: "Trimestre 1", bouton: "Simuler le trimestre 1" },
   { id: "T2", nom: "Trimestre 2", bouton: "Simuler le trimestre 2" },
   { id: "T3", nom: "Trimestre 3", bouton: "Simuler le trimestre 3" },
-  { id: "examen", nom: "Examens", bouton: "Passer les examens" },
+  { id: "examen", nom: "BEPC & Bac", bouton: "Passer le BEPC et le Bac" },
   { id: "orientation", nom: "Fin d'année", bouton: "Décider des passages et des renvois" },
   { id: "annee_suivante", nom: "Rentrée", bouton: "Commencer l'année suivante" },
 ];
@@ -94,8 +94,8 @@ export default function Dashboard() {
       </section>
 
       <p className="text-sm text-slate max-w-[80ch]">
-        Règles : pas de redoublement. Un élève dont la moyenne de l&apos;année est sous {SEUIL_RENVOI}, ou qui échoue à son
-        examen (BEPC, Bac, examens du supérieur), est renvoyé définitivement. On suit chaque élève jusqu&apos;à son premier emploi.
+        Règles : pas de redoublement. Un élève dont la moyenne de l&apos;année est sous {SEUIL_RENVOI}, ou qui échoue au BEPC
+        (en 3e) ou au Bac (en Terminale), est renvoyé définitivement. On suit chaque élève jusqu&apos;à son premier emploi.
       </p>
 
       {terminee && (

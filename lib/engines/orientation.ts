@@ -78,7 +78,7 @@ const fr = (n: number) => n.toFixed(2).replace(".", ",");
  * Règle unique de fin d'année, du collège au post-bac :
  *  - pas de redoublement ;
  *  - moyenne de l'année < 10 → renvoyé définitivement ;
- *  - examen (BEPC, Bac, examens de prépa…) < 10 → renvoyé définitivement ;
+ *  - BEPC (3e) ou Bac (Terminale) < 10 → renvoyé définitivement ;
  *  - sinon, passage.
  */
 export function decisionProgression(eleve: Eleve): { decision: "passage" | "renvoi"; motif: string } {
@@ -88,7 +88,8 @@ export function decisionProgression(eleve: Eleve): { decision: "passage" | "renv
     return { decision: "renvoi", motif: `Renvoyé(e) : moyenne de l'année ${fr(annuelle)}/20, sous la barre des ${SEUIL_RENVOI}.` };
   }
   if (derniere?.noteExamen !== undefined && derniere.noteExamen < SEUIL_RENVOI) {
-    return { decision: "renvoi", motif: `Renvoyé(e) : examen échoué (${fr(derniere.noteExamen)}/20) malgré une moyenne de l'année de ${fr(annuelle)}/20.` };
+    const examen = eleve.niveau === "3e" ? "BEPC" : "Bac";
+    return { decision: "renvoi", motif: `Renvoyé(e) : ${examen} échoué (${fr(derniere.noteExamen)}/20) malgré une moyenne de l'année de ${fr(annuelle)}/20.` };
   }
   return { decision: "passage", motif: "" };
 }
@@ -139,25 +140,10 @@ export function niveauSuivant(niveau: Niveau): Niveau | null {
   return null; // Terminale -> fin (orientation universitaire)
 }
 
-/** Un élève ne passe un examen national (BEPC / Baccalauréat) qu'en 3e et
- * en Terminale. Les autres niveaux (Seconde, Première) sont évalués sur
- * la seule moyenne annuelle de contrôle continu. */
+/** Seules la 3e (BEPC) et la Terminale (Bac) passent un examen. Tous les
+ * autres niveaux, post-bac compris, sont jugés sur la seule moyenne de l'année. */
 export function estNiveauExamen(niveau: Niveau): boolean {
-  return (
-    niveau === "3e" ||
-    niveau === "TermA" ||
-    niveau === "TermC" ||
-    niveau === "TermD" ||
-    niveau === "PrepaScientifique" ||
-    niveau === "PrepaBio" ||
-    niveau === "PrepaGenieCivil" ||
-    niveau === "PrepaCommerce" ||
-    niveau === "PrepaLitteraire" ||
-    niveau === "DUT" ||
-    niveau === "Universite" ||
-    niveau === "EcoleIngenieurs" ||
-    niveau === "EcoleCommerce"
-  );
+  return niveau === "3e" || niveau === "TermA" || niveau === "TermC" || niveau === "TermD";
 }
 
 /** Orientation post-Terminale : classe préparatoire scientifique ou
