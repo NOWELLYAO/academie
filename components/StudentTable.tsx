@@ -45,7 +45,7 @@ export default function StudentTable({ eleves }: { eleves: Eleve[] }) {
                 <td>
                   <FavoriteStar matricule={e.matricule} />
                 </td>
-                <td className="text-slate">{i + 1}</td>
+                <td className="text-slate">{derniere ? i + 1 : "—"}</td>
                 <td>
                   <Link href={`/eleves/${e.matricule}`}>
                     <Avatar matricule={e.matricule} nom={e.nom} prenom={e.prenom} size={28} />

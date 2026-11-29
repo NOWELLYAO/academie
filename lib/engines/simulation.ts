@@ -125,10 +125,12 @@ function recalculerMoyenneTrimestreEleve(
       rangGeneration: 0,
     };
     eleve.moyennes.push(entree);
-    calculerIndicateurProgression(eleve);
   }
   entree.parMatiere = parMatiere;
   entree.moyenneGenerale = moyenneGenerale;
+  // Calculé APRÈS l'enregistrement de la moyenne : avant, la nouvelle entrée
+  // valait encore 0 et tous les élèves affichaient une chute de -100.
+  calculerIndicateurProgression(eleve);
 
   const mention = calculerMention(moyenneGenerale);
   if (mention) {

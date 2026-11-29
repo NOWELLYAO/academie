@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { idbStorage } from "./storage";
@@ -400,10 +400,9 @@ export const useAcademyStore = create<AcademyState>()(
 
 /** Vrai une fois la sauvegarde rechargée depuis IndexedDB. */
 export function useSauvegardeChargee(): boolean {
-  const [ok, setOk] = useState(() => useAcademyStore.persist.hasHydrated());
-  useEffect(() => {
-    if (useAcademyStore.persist.hasHydrated()) return;
-    return useAcademyStore.persist.onFinishHydration(() => setOk(true));
-  }, []);
-  return ok;
+  return useSyncExternalStore(
+    (onChange) => useAcademyStore.persist.onFinishHydration(onChange),
+    () => useAcademyStore.persist.hasHydrated(),
+    () => false
+  );
 }

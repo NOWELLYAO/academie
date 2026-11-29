@@ -160,7 +160,11 @@ export default function ElevePage({
 
           <h2 className="font-display text-lg text-ink mt-8 mb-3">Compétences</h2>
           <div className="border border-line bg-white rounded-xl rounded-2xl p-5">
-            <CompetenceBars competences={eleve.competences} />
+            {eleve.notes.length ? (
+              <CompetenceBars competences={eleve.competences} />
+            ) : (
+              <p className="text-sm text-slate">Pas encore de notes — simule le premier trimestre depuis le tableau de bord.</p>
+            )}
           </div>
         </div>
 

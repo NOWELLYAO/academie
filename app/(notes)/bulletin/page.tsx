@@ -251,8 +251,8 @@ export default function BulletinPage() {
                         </td>
                       );
                     })}
-                    <td className={couleurValeur(moyenneGenerale) + " font-semibold"}>
-                      {moyenneGenerale.toFixed(2)}
+                    <td className={(e.moyennes.length ? couleurValeur(moyenneGenerale) : "text-slate") + " font-semibold"}>
+                      {e.moyennes.length ? moyenneGenerale.toFixed(2) : "—"}
                     </td>
                     <td className="tabular-nums">
                       <span className="inline-flex items-center">
